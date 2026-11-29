@@ -659,6 +659,15 @@ router.get('/weekly-evaluation', verifyToken, async (req, res) => {
       }
     }
 
+    // Skipped recurring tasks in the evaluated week
+    const skippedRecurringTasks = tasks.filter(t =>
+      t.recurrence?.frequency && t.recurrence.frequency !== 'none' && t.skipped && t.skipped_at
+    ).filter(t => {
+      const skippedAt = new Date(t.skipped_at);
+      return skippedAt >= targetWeekMonday && skippedAt <= targetWeekSunday;
+    });
+    const skippedCount = skippedRecurringTasks.length;
+
     res.json({
       week: weekKey,
       weeks_ago: weeksAgo,
@@ -674,7 +683,8 @@ router.get('/weekly-evaluation', verifyToken, async (req, res) => {
         on_time: onTimeTasks.length,
         completion_rate_percent: completionRate,
         recurring_tasks: recurringCount,
-        one_off_tasks: totalTasks - recurringCount
+        one_off_tasks: totalTasks - recurringCount,
+        skipped_recurring_tasks: skippedCount
       },
       subtasks: {
         total: totalSubtasks,
@@ -687,6 +697,10 @@ router.get('/weekly-evaluation', verifyToken, async (req, res) => {
       insights: {
         most_productive_day: mostProductiveDay,
         most_productive_day_completions: maxCompletions
+      },
+      skipped_recurring: {
+        count: skippedCount,
+        tasks: skippedRecurringTasks.map(t => ({ id: t._id, title: t.title, skipped_at: t.skipped_at }))
       }
     });
   } catch (err) {
