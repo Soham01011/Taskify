@@ -28,9 +28,9 @@ router.post('/', verifyToken, async (req, res) => {
       if (typeof resolvedTimeSlots === 'number') {
         resolvedTimeSlots = [{ hours: Math.floor(resolvedTimeSlots / 60), minutes: resolvedTimeSlots % 60 }];
       } else if (typeof resolvedTimeSlots === 'object') {
-        resolvedTimeSlots = [{ 
-          hours: resolvedTimeSlots.hours || 0, 
-          minutes: resolvedTimeSlots.minutes !== undefined ? resolvedTimeSlots.minutes : 30 
+        resolvedTimeSlots = [{
+          hours: resolvedTimeSlots.hours || 0,
+          minutes: resolvedTimeSlots.minutes !== undefined ? resolvedTimeSlots.minutes : 30
         }];
       } else {
         resolvedTimeSlots = [{ hours: 0, minutes: 30 }];
@@ -302,6 +302,75 @@ router.put('/:id', verifyToken, async (req, res) => {
 });
 
 // Mark a task as complete
+// Skip a recurring task for today without marking complete
+router.patch('/:id/skip', verifyToken, async (req, res) => {
+  try {
+    const userId = req.userId;
+    const task = await Task.findOne({ _id: req.params.id, userId });
+    if (!task) return res.status(404).json({ error: 'Task not found or not owned by user' });
+
+    // Only applicable to recurring tasks that are not already completed
+    if (!task.recurrence || task.recurrence.frequency === 'none' || task.recurrence.frequency === 'schedule' || task.recurrence.frequency === 'scheduled') {
+      return res.status(400).json({ error: 'Skip operation only applies to recurring tasks' });
+    }
+    if (task.completed) {
+      return res.status(400).json({ error: 'Cannot skip a task that is already completed' });
+    }
+
+    // Mark as skipped for today
+    task.skipped = true;
+    task.skipped_at = new Date();
+    await task.save();
+
+    // Create next occurrence just like completion flow (but keep this task as skipped)
+    const nextDueDate = calculateNextDueDate(task.dueDate, task.recurrence);
+    if (nextDueDate) {
+      const nextSubtasks = task.subtasks.map(sub => ({ title: sub.title, completed: false, dueDate: nextDueDate }));
+      const nextTask = new Task({
+        userId: task.userId,
+        title: task.title,
+        description: task.description,
+        dueDate: nextDueDate,
+        subtasks: nextSubtasks,
+        timeSlots: task.timeSlots,
+        alarm_type: task.alarm_type,
+        alarm_reminder_time: nextDueDate,
+        recurrence: { ...task.recurrence.toObject(), originTaskId: task.recurrence.originTaskId || task._id },
+        created_at: new Date(),
+        updated_at: new Date()
+      });
+      await nextTask.save();
+
+      // Trigger silent sync for the next task
+      try {
+        const user = await User.findById(userId);
+        if (user && user.pushTokens && user.pushTokens.length > 0) {
+          await sendMultiplePushNotifications(
+            user.pushTokens,
+            null,
+            null,
+            {
+              taskId: nextTask._id.toString(),
+              type: 'TASK_SYNC',
+              title: nextTask.title,
+              dueDate: nextTask.dueDate.toISOString(),
+              alarmTime: nextTask.alarm_reminder_time ? nextTask.alarm_reminder_time.toISOString() : nextTask.dueDate.toISOString()
+            }
+          );
+          nextTask.syncSent = true;
+          await nextTask.save();
+        }
+      } catch (syncError) {
+        console.error('Failed to sync next recurring task after skip:', syncError);
+      }
+    }
+
+    res.json(task);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 router.patch('/:id/complete', verifyToken, async (req, res) => {
   try {
     const userId = req.userId;

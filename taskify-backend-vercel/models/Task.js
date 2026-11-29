@@ -3,6 +3,9 @@ const mongoose = require('mongoose');
 const SubtaskSchema = new mongoose.Schema({
   title: { type: String, required: true },
   completed: { type: Boolean, default: false },
+  // Indicates the task was intentionally skipped for its scheduled day
+  skipped: { type: Boolean, default: false },
+  skipped_at: { type: Date },
   dueDate: { type: Date },
 });
 
@@ -16,6 +19,9 @@ const TaskSchema = new mongoose.Schema({
   title: { type: String, required: true },
   description: String,
   completed: { type: Boolean, default: false },
+  // Indicates the task was intentionally skipped for its scheduled day
+  skipped: { type: Boolean, default: false },
+  skipped_at: { type: Date },
   dueDate: { type: Date },
   timeSlots: [TimeSlot],
   subtasks: [SubtaskSchema],
