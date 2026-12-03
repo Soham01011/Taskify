@@ -27,7 +27,15 @@ export const GenieAnimation: React.FC<GenieAnimationProps> = ({
 
     useEffect(() => {
         if (exiting) {
-            progress.value = withTiming(
+            progress.set(
+                withTiming(
+                    0,
+                    { duration: 250, easing: Easing.bezier(0.4, 0, 0.2, 1) },
+                    (finished) => {
+                        if (finished && onExited) runOnJS(onExited)();
+                    }
+                )
+            );
                 0,
                 { duration: 250, easing: Easing.bezier(0.4, 0, 0.2, 1) },
                 (finished) => {

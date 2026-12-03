@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, FlatList, TouchableOpacity } from 'react-native';
 import { Check } from 'lucide-react-native';
 
 interface TaskPickersProps {
@@ -26,24 +26,29 @@ export const TaskPickers: React.FC<TaskPickersProps> = ({
         <>
             {showGroupPicker && (
                 <View style={{ backgroundColor: colors.card, marginTop: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.border }}>
-                    <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled>
-                        <TouchableOpacity
-                            onPress={() => { setSelectedGroupId(null); setAssignee(null); setShowGroupPicker(false); }}
-                            style={{ padding: 12, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                            <View style={[styles.inboxIcon, { marginRight: 8 }]}><View style={styles.trayIcon} /></View>
-                            <Text style={{ color: colors.text, fontWeight: '600' }}>Inbox (Personal)</Text>
-                            {!selectedGroupId && <Check size={16} color={colors.primary} style={{ marginLeft: 'auto' }} />}
-                        </TouchableOpacity>
-                        {groups.map((g: any) => (
+                    <FlatList
+                        style={{ maxHeight: 150 }}
+                        nestedScrollEnabled
+                        data={groups}
+                        keyExtractor={(g: any) => g._id}
+                        ListHeaderComponent={
                             <TouchableOpacity
-                                key={g._id}
+                                onPress={() => { setSelectedGroupId(null); setAssignee(null); setShowGroupPicker(false); }}
+                                style={{ padding: 12, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                                <View style={[styles.inboxIcon, { marginRight: 8 }]}><View style={styles.trayIcon} /></View>
+                                <Text style={{ color: colors.text, fontWeight: '600' }}>Inbox (Personal)</Text>
+                                {!selectedGroupId && <Check size={16} color={colors.primary} style={{ marginLeft: 'auto' }} />}
+                            </TouchableOpacity>
+                        }
+                        renderItem={({ item: g }: { item: any }) => (
+                            <TouchableOpacity
                                 onPress={() => { setSelectedGroupId(g._id); setAssignee(null); setShowGroupPicker(false); }}
                                 style={{ padding: 12, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border }}>
                                 <Text style={{ color: colors.text, fontWeight: '500', marginLeft: 28 }}>{g.name}</Text>
                                 {selectedGroupId === g._id && <Check size={16} color={colors.primary} style={{ marginLeft: 'auto' }} />}
                             </TouchableOpacity>
-                        ))}
-                    </ScrollView>
+                        )}
+                    />
                 </View>
             )}
             {showAssigneePicker && activeGroup && (

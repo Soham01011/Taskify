@@ -145,11 +145,7 @@ export const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 9,
         borderRadius: 12,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-        elevation: 2,
+        boxShadow: '0 2px 4px rgba(0,0,0,0.1)', // TODO: adjust for visual match
     },
     primaryActionText: {
         color: '#FFFFFF',
@@ -181,11 +177,7 @@ export const styles = StyleSheet.create({
         borderRadius: 28,
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 8,
-        elevation: 6,
+        boxShadow: '0 2px 4px rgba(0,0,0,0.1)', // TODO: adjust for visual match
         zIndex: 99,
     },
 });

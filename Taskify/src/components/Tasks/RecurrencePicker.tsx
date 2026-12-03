@@ -1,6 +1,8 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, StyleSheet } from 'react-native';
 import { Calendar, Repeat, Clock, Check } from 'lucide-react-native';
+
+const DAYS_OF_MONTH = Array.from({ length: 31 }, (_, i) => i + 1);
 
 export type RecurrenceFrequency = 'none' | 'daily' | 'weekly' | 'monthly' | 'six-months' | 'annually' | 'schedule';
 
@@ -165,10 +167,13 @@ export const RecurrencePicker: React.FC<RecurrencePickerProps> = ({
                     </View>
 
                     {!lastWeekend && (
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                            {Array.from({ length: 31 }, (_, i) => i + 1).map(day => (
+                        <FlatList
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            data={DAYS_OF_MONTH}
+                            keyExtractor={(day) => String(day)}
+                            renderItem={({ item: day }) => (
                                 <TouchableOpacity
-                                    key={day}
                                     onPress={() => setDayOfMonth(day)}
                                     style={{
                                         width: 30,
@@ -182,8 +187,8 @@ export const RecurrencePicker: React.FC<RecurrencePickerProps> = ({
                                 >
                                     <Text style={{ fontSize: 11, color: dayOfMonth === day ? colors.white : colors.text }}>{day}</Text>
                                 </TouchableOpacity>
-                            ))}
-                        </ScrollView>
+                            )}
+                        />
                     )}
                 </View>
             )}

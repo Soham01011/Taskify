@@ -1,6 +1,6 @@
 import { getStyles } from '@/assets/styles/TaskCard.styles';
 import { useAppTheme } from '@/hooks/use-theme';
-import { AlertTriangle, Check, CheckSquare, ChevronRight, History, Square, Trash2 } from 'lucide-react-native';
+import { AlertTriangle, Check, CheckSquare, ChevronRight, History, Repeat, SkipForward, Square, Trash2 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
@@ -17,28 +17,57 @@ import { useDispatch } from 'react-redux';
 import { Task, taskApi } from '../../api/tasks';
 import { SPACING } from '../../constants/theme';
 import { AppDispatch } from '../../store';
-import { removeTask, updateTask } from '../../store/slices/taskSlice';
+import { removeTask, skipTask, updateTask } from '../../store/slices/taskSlice';
 
 interface TaskCardProps {
     task: Task;
     onPress: (task: Task) => void;
     onComplete: (id: string) => void;
+    onSkip?: (id: string) => void;
     isCompleting?: boolean;
+    isSkipping?: boolean;
 }
 
-export const TaskCard: React.FC<TaskCardProps> = ({ task, onPress, onComplete, isCompleting = false }) => {
+export const TaskCard: React.FC<TaskCardProps> = ({
+    task,
+    onPress,
+    onComplete,
+    onSkip,
+    isCompleting = false,
+    isSkipping = false,
+}) => {
     const { colors } = useAppTheme();
     const styles = getStyles(colors);
     const dispatch = useDispatch<AppDispatch>();
     const [isExpanded, setIsExpanded] = useState(false);
-    const isOverdue = new Date(task.dueDate) < new Date() && !task.completed;
+    const isOverdue = new Date(task.dueDate) < new Date() && !task.completed && !task.skipped;
 
-    // Pulsing skeletal loading animation while completing in background
+    // Check if task is recurring and eligible for skip
+    const isRecurring = !!(
+        task.recurrence &&
+        task.recurrence.frequency &&
+        task.recurrence.frequency !== 'none' &&
+        task.recurrence.frequency !== 'schedule'
+    );
+    const canSkip = isRecurring && !task.completed && !task.skipped;
+
+    const isLoading = isCompleting || isSkipping;
+
+    // Pulsing skeletal loading animation while completing or skipping in background
     const pulseAnim = useSharedValue(1);
 
     useEffect(() => {
-        if (isCompleting) {
-            pulseAnim.value = withRepeat(
+        if (isLoading) {
+            pulseAnim.set(
+                withRepeat(
+                    withSequence(
+                        withTiming(0.45, { duration: 600 }),
+                        withTiming(0.9, { duration: 600 })
+                    ),
+                    -1,
+                    true
+                )
+            );
                 withSequence(
                     withTiming(0.45, { duration: 600 }),
                     withTiming(0.9, { duration: 600 })
@@ -47,18 +76,43 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onPress, onComplete, i
                 true
             );
         } else {
-            pulseAnim.value = withTiming(1, { duration: 250 });
+            pulseAnim.set(withTiming(1, { duration: 250 }));
         }
-    }, [isCompleting, pulseAnim]);
+    }, [isLoading, pulseAnim]);
 
     const cardAnimatedStyle = useAnimatedStyle(() => ({
         opacity: pulseAnim.value,
     }));
 
     const toggleExpand = () => {
-        if (isCompleting) return;
+        if (isLoading) return;
         setIsExpanded(!isExpanded);
         onPress(task);
+    };
+
+    const handleSkipTask = () => {
+        Alert.alert(
+            'Skip Recurring Task',
+            'Skip this task for today? The next recurring occurrence will be scheduled automatically.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Skip Task',
+                    style: 'default',
+                    onPress: async () => {
+                        if (onSkip) {
+                            onSkip(task._id);
+                        } else {
+                            try {
+                                await dispatch(skipTask(task._id)).unwrap();
+                            } catch (err) {
+                                console.error('Failed to skip task', err);
+                            }
+                        }
+                    }
+                }
+            ]
+        );
     };
 
     const handleSubtaskToggle = async (subtaskId: string, currentStatus: boolean) => {
@@ -135,6 +189,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onPress, onComplete, i
         if (task.completed) {
             return <History size={20} color={colors.textSecondary} />;
         }
+        if (task.skipped) {
+            return <SkipForward size={18} color={colors.textSecondary} />;
+        }
         if (isOverdue) {
             return <AlertTriangle size={20} color={colors.danger} />;
         }
@@ -159,28 +216,33 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onPress, onComplete, i
                 style={[
                     styles.card,
                     isExpanded && styles.expandedCard,
-                    isCompleting && { borderColor: colors.primary + '60' }
+                    isLoading && { borderColor: colors.primary + '60' },
+                    task.skipped && { opacity: 0.8 }
                 ]}
                 onPress={toggleExpand}
-                onLongPress={isCompleting ? undefined : handleDeleteTask}
+                onLongPress={isLoading ? undefined : handleDeleteTask}
                 activeOpacity={0.9}
-                disabled={isCompleting}
+                disabled={isLoading}
             >
                 <View style={styles.content}>
                     <View style={styles.header}>
                         <TouchableOpacity
                             style={styles.actionBtn}
                             onPress={() => onComplete(task._id)}
-                            disabled={isCompleting || task.completed}
+                            disabled={isLoading || task.completed || task.skipped}
                             activeOpacity={0.7}
                         >
-                            {isCompleting ? (
+                            {isLoading ? (
                                 <View style={[styles.checkbox, { borderColor: colors.primary, backgroundColor: colors.primary + '18' }]}>
                                     <ActivityIndicator size="small" color={colors.primary} />
                                 </View>
                             ) : task.completed ? (
                                 <View style={[styles.checkbox, styles.checkboxChecked]}>
                                     <Check size={14} color={colors.white || '#FFF'} strokeWidth={3} />
+                                </View>
+                            ) : task.skipped ? (
+                                <View style={[styles.checkbox, { borderColor: colors.textSecondary, backgroundColor: colors.textSecondary + '18' }]}>
+                                    <SkipForward size={12} color={colors.textSecondary} />
                                 </View>
                             ) : (
                                 <View style={[styles.checkbox, isOverdue && styles.checkboxOverdue]} />
@@ -190,19 +252,32 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onPress, onComplete, i
                         <View style={styles.titleContainer}>
                             <Text style={[
                                 styles.title,
-                                (task.completed || isCompleting) && styles.completedTextStrike
+                                (task.completed || task.skipped || isCompleting) && styles.completedTextStrike
                             ]} numberOfLines={isExpanded ? undefined : 1}>
                                 {task.title}
                             </Text>
                             <Text style={[
                                 styles.subtitleText,
-                                isCompleting ? { color: colors.primary, fontWeight: '600' } : isOverdue ? styles.overdueText : null
+                                isCompleting ? { color: colors.primary, fontWeight: '600' } :
+                                    isSkipping ? { color: colors.primary, fontWeight: '600' } :
+                                        isOverdue ? styles.overdueText : null
                             ]}>
                                 {isCompleting ? 'Completing task...' :
-                                    task.completed ? `Done at ${new Date(task.updated_at || task.dueDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` :
-                                        isOverdue ? `High Priority • Overdue` :
-                                            `Due at ${new Date(task.dueDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • ${task.groupName || 'Personal'}`}
+                                    isSkipping ? 'Skipping for today...' :
+                                        task.completed ? `Done at ${new Date(task.updated_at || task.dueDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` :
+                                            task.skipped ? 'Skipped for today' :
+                                                isOverdue ? `High Priority • Overdue` :
+                                                    `Due at ${new Date(task.dueDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • ${task.groupName || 'Personal'}`}
                             </Text>
+
+                            {isRecurring && !task.completed && (
+                                <View style={[styles.recurrenceBadge, { backgroundColor: colors.primary + '15' }]}>
+                                    <Repeat size={11} color={colors.primary} />
+                                    <Text style={[styles.recurrenceBadgeText, { color: colors.primary }]}>
+                                        {task.recurrence?.frequency ? task.recurrence.frequency.charAt(0).toUpperCase() + task.recurrence.frequency.slice(1) : 'Recurring'}
+                                    </Text>
+                                </View>
+                            )}
                         </View>
 
                         <View style={styles.rightAction}>
@@ -224,14 +299,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onPress, onComplete, i
                                         <TouchableOpacity
                                             style={styles.deleteSubtaskBtn}
                                             onPress={() => handleDeleteSubtask(subtask._id!)}
-                                            disabled={isCompleting}
+                                            disabled={isLoading}
                                         >
                                             <Trash2 size={16} color={colors.danger} opacity={0.6} />
                                         </TouchableOpacity>
                                         <TouchableOpacity
                                             style={styles.subtaskMain}
                                             onPress={() => handleSubtaskToggle(subtask._id!, subtask.completed)}
-                                            disabled={isCompleting}
+                                            disabled={isLoading}
                                         >
                                             {subtask.completed ? (
                                                 <CheckSquare size={18} color={colors.secondary} />
@@ -249,6 +324,37 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onPress, onComplete, i
                                 ))}
                             </View>
                         )}
+
+                        {/* Actions in expanded dropdown */}
+                        <View style={styles.actionsRow}>
+                            {canSkip && (
+                                <TouchableOpacity
+                                    style={[styles.skipButton, { borderColor: colors.primary + '40', backgroundColor: colors.primary + '12' }]}
+                                    onPress={handleSkipTask}
+                                    disabled={isLoading}
+                                    activeOpacity={0.7}
+                                >
+                                    {isSkipping ? (
+                                        <ActivityIndicator size="small" color={colors.primary} />
+                                    ) : (
+                                        <>
+                                            <SkipForward size={14} color={colors.primary} />
+                                            <Text style={[styles.skipButtonText, { color: colors.primary }]}>Skip</Text>
+                                        </>
+                                    )}
+                                </TouchableOpacity>
+                            )}
+
+                            <TouchableOpacity
+                                style={styles.deleteTaskButton}
+                                onPress={handleDeleteTask}
+                                disabled={isLoading}
+                                activeOpacity={0.7}
+                            >
+                                <Trash2 size={14} color={colors.danger} />
+                                <Text style={styles.deleteTaskButtonText}>Delete</Text>
+                            </TouchableOpacity>
+                        </View>
                     </Animated.View>
                 </View>
             </TouchableOpacity>

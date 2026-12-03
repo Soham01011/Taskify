@@ -5,11 +5,7 @@ export const styles = StyleSheet.create({
         borderRadius: 16,
         borderWidth: 1,
         padding: 14,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 6,
-        elevation: 2,
+        boxShadow: '0px 2px 6px rgba(0,0,0,0.06)',
     },
     header: {
         flexDirection: 'row',

@@ -41,7 +41,7 @@ function AppContent() {
       // User is not logged in but trying to access protected screens, redirect to login
       router.replace('/(auth)');
     }
-  }, [currentUserId, isChecking, segments]);
+  }, [currentUserId, isChecking, segments, router]);
 
   // Optionally show nothing or a splash screen while checking initial token
   if (isChecking) {

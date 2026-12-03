@@ -8,6 +8,7 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
+    FlatList,
     Alert
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -197,9 +198,12 @@ export default function LoginScreen() {
                             </TouchableOpacity>
                         </View>
 
-                        <ScrollView style={accountStyles.accountList}>
-                            {users.map((user) => (
-                                <View key={user.id} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, marginBottom: 12, overflow: 'hidden' }}>
+                        <FlatList
+                            style={accountStyles.accountList}
+                            data={users}
+                            keyExtractor={(user) => user.id}
+                            renderItem={({ item: user }) => (
+                                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, marginBottom: 12, overflow: 'hidden' }}>
                                     <TouchableOpacity
                                         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', padding: 14 }}
                                         onPress={() => {
@@ -238,8 +242,8 @@ export default function LoginScreen() {
                                         <Trash2 size={20} color={colors.danger} />
                                     </TouchableOpacity>
                                 </View>
-                            ))}
-                        </ScrollView>
+                            )}
+                        />
 
                         <Button
                             title="Login with another account"

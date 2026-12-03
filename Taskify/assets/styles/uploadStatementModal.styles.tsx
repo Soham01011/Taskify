@@ -257,11 +257,7 @@ export const styles = StyleSheet.create({
         borderWidth: 1,
         padding: 12,
         justifyContent: 'space-between',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 2,
-        elevation: 1,
+        boxShadow: '0 2px 4px rgba(0,0,0,0.1)', // TODO: adjust for visual match
     },
     cardTopRow: {
         flexDirection: 'row',

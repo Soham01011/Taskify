@@ -3,7 +3,7 @@ import { styles } from '@/assets/styles/analyticsScreen.styles';
 import { useAppTheme } from '@/hooks/use-theme';
 import { useAnalytics } from '@/src/hooks/useAnalytics';
 import { useRouter } from 'expo-router';
-import { CheckCircle2, ChevronLeft, Clock, Flame } from 'lucide-react-native';
+import { Calendar, CheckCircle2, ChevronLeft, Clock, Flame, SkipForward } from 'lucide-react-native';
 import React from 'react';
 import { Dimensions, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { BarChart, LineChart, PieChart } from 'react-native-gifted-charts';
@@ -51,6 +51,13 @@ export default function AnalyticsScreen() {
                         </View>
                         <Text style={[styles.statValue, { color: colors.text }]}>{analytics.stats.lateCompleted}</Text>
                         <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Late</Text>
+                    </View>
+                    <View style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <View style={[styles.iconBox, { backgroundColor: colors.primary + '20' }]}>
+                            <SkipForward size={24} color={colors.primary} />
+                        </View>
+                        <Text style={[styles.statValue, { color: colors.text }]}>{analytics.stats.totalSkipped}</Text>
+                        <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Skipped</Text>
                     </View>
                 </View>
 
@@ -163,6 +170,59 @@ export default function AnalyticsScreen() {
                         />
                     </View>
                 </View>
+
+                {/* 4. Skipped Recurring Tasks */}
+                {analytics.skippedRecurringTasks && analytics.skippedRecurringTasks.length > 0 && (
+                    <View style={[styles.skippedCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <View style={styles.skippedHeaderRow}>
+                            <View style={[styles.skippedIconBox, { backgroundColor: colors.primary + '18' }]}>
+                                <SkipForward size={20} color={colors.primary} />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                                <Text style={[styles.chartTitle, { color: colors.text }]}>Skipped Tasks</Text>
+                                <Text style={[styles.chartSubtitle, { color: colors.textSecondary, marginBottom: 0 }]}>
+                                    Recurring tasks skipped for today
+                                </Text>
+                            </View>
+                            <View style={[styles.skippedBadge, { backgroundColor: colors.primary + '18' }]}>
+                                <Text style={[styles.skippedBadgeText, { color: colors.primary }]}>
+                                    {analytics.skippedRecurringTasks.length}
+                                </Text>
+                            </View>
+                        </View>
+
+                        {analytics.skippedRecurringTasks.map((task: any, index: number) => {
+                            const skippedDate = task.skipped_at ? new Date(task.skipped_at) : null;
+                            return (
+                                <View
+                                    key={task._id || `analytics-skipped-${index}`}
+                                    style={[
+                                        styles.skippedTaskItem,
+                                        index < analytics.skippedRecurringTasks.length - 1 && {
+                                            borderBottomWidth: 1,
+                                            borderBottomColor: colors.border,
+                                        },
+                                    ]}
+                                >
+                                    <View style={styles.skippedBullet} />
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={[styles.skippedTaskTitle, { color: colors.text }]} numberOfLines={1}>
+                                            {task.title}
+                                        </Text>
+                                        {skippedDate && (
+                                            <View style={styles.skippedDateRow}>
+                                                <Calendar size={12} color={colors.textSecondary} />
+                                                <Text style={[styles.skippedDateText, { color: colors.textSecondary }]}>
+                                                    Skipped on {skippedDate.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}
+                                                </Text>
+                                            </View>
+                                        )}
+                                    </View>
+                                </View>
+                            );
+                        })}
+                    </View>
+                )}
 
             </ScrollView>
         </SafeAreaView>

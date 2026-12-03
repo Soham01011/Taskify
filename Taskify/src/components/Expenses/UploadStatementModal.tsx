@@ -20,6 +20,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  FlatList,
   Modal,
   ScrollView,
   Text,
@@ -361,17 +362,17 @@ export const UploadStatementModal: React.FC<Props> = ({
                   Swipe →
                 </Text>
               </View>
-              <ScrollView
+              <FlatList
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.horizontalPreviewList}
-              >
-                {parseResult.transactions.map((tx, idx) => {
+                data={parseResult.transactions}
+                keyExtractor={(tx, idx) => tx.id || String(idx)}
+                renderItem={({ item: tx, index: idx }) => {
                   const isExisting = existingTransactions.some((t) => t.id === tx.id);
                   const isCredit = tx.type === 'credit';
                   return (
                     <View
-                      key={tx.id || idx}
                       style={[
                         styles.previewHorizontalCard,
                         {
@@ -460,8 +461,8 @@ export const UploadStatementModal: React.FC<Props> = ({
                       </View>
                     </View>
                   );
-                })}
-              </ScrollView>
+                }}
+              />
 
               {/* Action Buttons */}
               <View style={styles.btnRow}>

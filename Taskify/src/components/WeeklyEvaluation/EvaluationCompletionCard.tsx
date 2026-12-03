@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { CheckCircle2, Clock, TrendingUp, XCircle } from 'lucide-react-native';
+import { CheckCircle2, Clock, SkipForward, TrendingUp, XCircle } from 'lucide-react-native';
 import { getRateColor } from './evaluationUtils';
 
 interface StatRowProps {
@@ -25,6 +25,7 @@ interface EvaluationCompletionCardProps {
         overdue: number;
         on_time: number;
         completion_rate_percent: number;
+        skipped_recurring_tasks?: number;
     };
     colors: any;
     styles: any;
@@ -72,6 +73,14 @@ export const EvaluationCompletionCard: React.FC<EvaluationCompletionCardProps> =
                     value={summary.on_time}
                     color={colors.primary}
                 />
+                {summary.skipped_recurring_tasks !== undefined && summary.skipped_recurring_tasks > 0 && (
+                    <StatRow
+                        icon={<SkipForward size={16} color={colors.textSecondary} />}
+                        label="Skipped"
+                        value={summary.skipped_recurring_tasks}
+                        color={colors.textSecondary}
+                    />
+                )}
             </View>
         </View>
     );

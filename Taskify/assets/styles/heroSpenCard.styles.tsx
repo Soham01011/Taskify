@@ -12,11 +12,7 @@ export const styles = StyleSheet.create({
         borderWidth: 1,
         padding: 16,
         backfaceVisibility: 'hidden',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.12,
-        shadowRadius: 10,
-        elevation: 4,
+        boxShadow: '0 2px 4px rgba(0,0,0,0.1)', // TODO: adjust for visual match
     },
     cardBack: {
         position: 'absolute',

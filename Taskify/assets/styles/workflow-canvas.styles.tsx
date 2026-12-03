@@ -18,11 +18,7 @@ export const styles = StyleSheet.create({
         borderRadius: RADIUS.lg,
         padding: SPACING.md,
         borderWidth: 1,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-        elevation: 4,
+        boxShadow: '0 2px 4px rgba(0,0,0,0.1)', // TODO: adjust for visual match
     },
     nodeHeader: {
         flexDirection: 'row',

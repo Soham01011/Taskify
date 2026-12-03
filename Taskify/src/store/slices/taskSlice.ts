@@ -12,6 +12,7 @@ interface TaskState {
     isLoading: boolean;
     error: string | null;
     completingTaskIds: string[];
+    skippingTaskIds: string[];
 }
 
 const initialState: TaskState = {
@@ -20,6 +21,7 @@ const initialState: TaskState = {
     isLoading: false,
     error: null,
     completingTaskIds: [],
+    skippingTaskIds: [],
 };
 
 export const fetchTasks = createAsyncThunk(
@@ -38,6 +40,20 @@ export const completeTask = createAsyncThunk(
             return response.data;
         } catch (err: any) {
             return rejectWithValue(err?.response?.data?.message || err?.message || 'Failed to complete task');
+        }
+    }
+);
+
+export const skipTask = createAsyncThunk(
+    'tasks/skip',
+    async (id: string, { rejectWithValue, dispatch }) => {
+        try {
+            const response = await taskApi.skip(id);
+            // Fetch updated tasks so the newly generated next occurrence also syncs into the list
+            dispatch(fetchTasks({ pageNumber: 1, pageSize: 15 }));
+            return response.data;
+        } catch (err: any) {
+            return rejectWithValue(err?.response?.data?.error || err?.response?.data?.message || err?.message || 'Failed to skip task');
         }
     }
 );
@@ -111,6 +127,7 @@ const taskSlice = createSlice({
             // Handle Redux Persist rehydration to ensure runtime transient fields are properly initialized
             .addCase('persist/REHYDRATE', (state) => {
                 state.completingTaskIds = [];
+                state.skippingTaskIds = [];
                 state.isLoading = false;
             })
             // Complete task with non-blocking per-task loading tracking
@@ -138,18 +155,45 @@ const taskSlice = createSlice({
                 state.completingTaskIds = (state.completingTaskIds || []).filter(taskId => taskId !== id);
                 state.error = (action.payload as string) || action.error?.message || 'Failed to complete task';
             })
+            // Skip recurring task tracking
+            .addCase(skipTask.pending, (state, action) => {
+                const id = action.meta.arg;
+                if (!state.skippingTaskIds) {
+                    state.skippingTaskIds = [];
+                }
+                if (!state.skippingTaskIds.includes(id)) {
+                    state.skippingTaskIds.push(id);
+                }
+            })
+            .addCase(skipTask.fulfilled, (state, action) => {
+                const id = action.meta.arg;
+                state.skippingTaskIds = (state.skippingTaskIds || []).filter(taskId => taskId !== id);
+                if (action.payload?._id) {
+                    const index = state.tasks.findIndex(t => t._id === action.payload._id);
+                    if (index !== -1) {
+                        state.tasks[index] = action.payload;
+                    }
+                }
+            })
+            .addCase(skipTask.rejected, (state, action) => {
+                const id = action.meta.arg;
+                state.skippingTaskIds = (state.skippingTaskIds || []).filter(taskId => taskId !== id);
+                state.error = (action.payload as string) || action.error?.message || 'Failed to skip task';
+            })
             // Listen to auth actions for automatic cleanup
             .addCase(logout, (state) => {
                 state.tasks = [];
                 state.pagination = null;
                 state.error = null;
                 state.completingTaskIds = [];
+                state.skippingTaskIds = [];
             })
             .addCase(removeAccount, (state) => {
                 state.tasks = [];
                 state.pagination = null;
                 state.error = null;
                 state.completingTaskIds = [];
+                state.skippingTaskIds = [];
             });
     },
 });

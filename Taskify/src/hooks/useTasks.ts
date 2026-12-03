@@ -1,7 +1,7 @@
 import { useMemo, useCallback, useRef, useEffect, useReducer } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '@/src/store';
-import { fetchTasks, updateTask, completeTask, selectUnifiedTasks } from '@/src/store/slices/taskSlice';
+import { fetchTasks, updateTask, completeTask, skipTask, selectUnifiedTasks } from '@/src/store/slices/taskSlice';
 import { taskApi, FetchTasksParams } from '@/src/api/tasks';
 import { Group } from '@/src/api/groups';
 
@@ -44,7 +44,7 @@ function dashboardReducer(state: DashboardState, action: DashboardAction): Dashb
 
 export function useTasks() {
     const dispatch = useDispatch<AppDispatch>();
-    const { isLoading, pagination, completingTaskIds = [] } = useSelector((state: RootState) => state.tasks);
+    const { isLoading, pagination, completingTaskIds = [], skippingTaskIds = [] } = useSelector((state: RootState) => state.tasks);
     const tasks = useSelector(selectUnifiedTasks);
     const { currentUserId } = useSelector((state: RootState) => state.auth);
     const groups = useSelector((state: RootState) => state.groups.groups);
@@ -54,6 +54,7 @@ export function useTasks() {
     const { refreshing, isCreating, filter, sortOrder, lastParams } = state;
     const hasAttemptedInitialSync = useRef(false);
     const completingRef = useRef<Set<string>>(new Set());
+    const skippingRef = useRef<Set<string>>(new Set());
 
     const pendingGroupTasks = useMemo(() => {
         return groups.flatMap((group: Group) =>
@@ -69,11 +70,11 @@ export function useTasks() {
         const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
 
         if (filter === 'active') {
-            result = result.filter(t => !t.completed);
+            result = result.filter(t => !t.completed && !t.skipped);
         } else if (filter === 'due') {
-            result = result.filter(t => !t.completed && new Date(t.dueDate) <= endOfToday);
+            result = result.filter(t => !t.completed && !t.skipped && new Date(t.dueDate) <= endOfToday);
         } else if (filter === 'upcoming') {
-            result = result.filter(t => !t.completed && new Date(t.dueDate) > endOfToday);
+            result = result.filter(t => !t.completed && !t.skipped && new Date(t.dueDate) > endOfToday);
         } else if (filter === 'completed') {
             result = result.filter(t => t.completed);
         }
@@ -158,6 +159,21 @@ export function useTasks() {
         }
     }, [dispatch]);
 
+    const handleSkip = useCallback(async (id: string) => {
+        if (skippingRef.current.has(id)) {
+            return;
+        }
+        skippingRef.current.add(id);
+
+        try {
+            await dispatch(skipTask(id)).unwrap();
+        } catch (err) {
+            console.error('Failed to skip task', err);
+        } finally {
+            skippingRef.current.delete(id);
+        }
+    }, [dispatch]);
+
     return {
         tasks: filteredAndSortedTasks,
         isLoading,
@@ -169,6 +185,7 @@ export function useTasks() {
         ideas,
         groups,
         completingTaskIds,
+        skippingTaskIds,
         setIsCreating: (val: boolean) => dashboardDispatch({ type: 'SET_IS_CREATING', payload: val }),
         setFilter: (val: TaskFilter) => dashboardDispatch({ type: 'SET_FILTER', payload: val }),
         toggleSort: () => dashboardDispatch({ type: 'SET_SORT_ORDER', payload: sortOrder === 'asc' ? 'desc' : 'asc' }),
@@ -176,5 +193,6 @@ export function useTasks() {
         loadMoreTasks,
         onRefresh,
         handleComplete,
+        handleSkip,
     };
 }

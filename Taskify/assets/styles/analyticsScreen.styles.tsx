@@ -36,11 +36,7 @@ export const styles = StyleSheet.create({
         padding: 12,
         alignItems: 'center',
         marginHorizontal: 4,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 2,
+        boxShadow: '0px 4px 10px rgba(0,0,0,0.05)',
     },
     iconBox: {
         width: 48,
@@ -66,11 +62,7 @@ export const styles = StyleSheet.create({
         borderRadius: 24,
         padding: 20,
         marginBottom: 20,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 10,
-        elevation: 2,
+        boxShadow: '0px 4px 10px rgba(0,0,0,0.05)',
     },
     chartTitle: {
         fontSize: 18,
@@ -103,5 +95,60 @@ export const styles = StyleSheet.create({
     legendText: {
         fontSize: 13,
         fontWeight: '500',
-    }
+    },
+    // Skipped recurring section
+    skippedCard: {
+        borderWidth: 1,
+        borderRadius: 24,
+        padding: 20,
+        marginBottom: 20,
+        boxShadow: '0px 4px 10px rgba(0,0,0,0.05)',
+    },
+    skippedHeaderRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        marginBottom: 16,
+    },
+    skippedIconBox: {
+        width: 40,
+        height: 40,
+        borderRadius: 12,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    skippedBadge: {
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 12,
+    },
+    skippedBadgeText: {
+        fontSize: 13,
+        fontWeight: '700',
+    },
+    skippedTaskItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 10,
+        gap: 10,
+    },
+    skippedBullet: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: '#9CA3AF',
+    },
+    skippedTaskTitle: {
+        fontSize: 14,
+        fontWeight: '600',
+    },
+    skippedDateRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        marginTop: 2,
+    },
+    skippedDateText: {
+        fontSize: 12,
+    },
 });

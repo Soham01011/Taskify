@@ -5,7 +5,7 @@ import {
     TouchableOpacity,
     StyleSheet,
     ActivityIndicator,
-    ScrollView,
+    FlatList,
 } from 'react-native';
 import { useAppTheme } from '@/hooks/use-theme';
 import { GenieAnimation } from '@/src/components/GenieAnimation';
@@ -53,10 +53,14 @@ export const CreateEdgeModal = ({
 
                 <View style={styles.section}>
                     <Text style={[styles.label, { color: colors.textSecondary }]}>From Node</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.nodeList}>
-                        {nodes.map(node => (
+                    <FlatList
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        style={styles.nodeList}
+                        data={nodes}
+                        keyExtractor={(node) => node._id}
+                        renderItem={({ item: node }) => (
                             <TouchableOpacity
-                                key={node._id}
                                 style={[
                                     styles.nodeBtn,
                                     { borderColor: colors.border },
@@ -68,16 +72,20 @@ export const CreateEdgeModal = ({
                                     {node.source_data?.title || 'Unknown Node'}
                                 </Text>
                             </TouchableOpacity>
-                        ))}
-                    </ScrollView>
+                        )}
+                    />
                 </View>
 
                 <View style={styles.section}>
                     <Text style={[styles.label, { color: colors.textSecondary }]}>To Node</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.nodeList}>
-                        {nodes.map(node => (
+                    <FlatList
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        style={styles.nodeList}
+                        data={nodes}
+                        keyExtractor={(node) => node._id}
+                        renderItem={({ item: node }) => (
                             <TouchableOpacity
-                                key={node._id}
                                 style={[
                                     styles.nodeBtn,
                                     { borderColor: colors.border },
@@ -89,8 +97,8 @@ export const CreateEdgeModal = ({
                                     {node.source_data?.title || 'Unknown Node'}
                                 </Text>
                             </TouchableOpacity>
-                        ))}
-                    </ScrollView>
+                        )}
+                    />
                 </View>
 
                 <View style={styles.section}>

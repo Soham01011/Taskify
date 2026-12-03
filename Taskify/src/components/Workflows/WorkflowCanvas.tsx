@@ -35,25 +35,25 @@ const NodeWrapper = ({ node, colors, scale, onNodePress, onNodeDragEnd, handleNo
 
     // Sync if backend coords change externally
     useEffect(() => {
-        nodeX.value = node.position_x;
-        nodeY.value = node.position_y;
-        nodeSavedX.value = node.position_x;
-        nodeSavedY.value = node.position_y;
+        nodeX.set(node.position_x);
+        nodeY.set(node.position_y);
+        nodeSavedX.set(node.position_x);
+        nodeSavedY.set(node.position_y);
     }, [node.position_x, node.position_y]);
 
     const nodeDragGesture = Gesture.Pan()
         .onStart(() => {
-            nodeSavedX.value = nodeX.value;
-            nodeSavedY.value = nodeY.value;
+            nodeSavedX.set(nodeX.get());
+            nodeSavedY.set(nodeY.get());
         })
         .onUpdate((event) => {
-            nodeX.value = nodeSavedX.value + (event.translationX / scale.value);
-            nodeY.value = nodeSavedY.value + (event.translationY / scale.value);
-            runOnJS(handleNodeDragUpdate)(node._id, nodeX.value, nodeY.value);
+            nodeX.set(nodeSavedX.get() + event.translationX / scale.get());
+            nodeY.set(nodeSavedY.get() + event.translationY / scale.get());
+            runOnJS(handleNodeDragUpdate)(node._id, nodeX.get(), nodeY.get());
         })
         .onEnd(() => {
-            nodeSavedX.value = nodeX.value;
-            nodeSavedY.value = nodeY.value;
+            nodeSavedX.set(nodeX.get());
+            nodeSavedY.set(nodeY.get());
             if (onNodeDragEnd) {
                 runOnJS(onNodeDragEnd)(node._id, nodeX.value, nodeY.value);
             }

@@ -21,7 +21,7 @@ export const getTasksForDate = (date: Date, tasks: Task[]): Task[] => {
     const result: Task[] = [];
 
     for (const task of tasks) {
-        if (!task.dueDate) continue;
+        if (!task.dueDate || task.skipped) continue;
 
         const taskDate = new Date(task.dueDate);
         const taskDateStr = getLocalDateString(taskDate);

@@ -41,9 +41,11 @@ export default function TaskDashboard() {
         refreshing,
         isCreating,
         completingTaskIds = [],
+        skippingTaskIds = [],
         setIsCreating,
         onRefresh,
         handleComplete,
+        handleSkip,
         loadTasks
     } = useTasks();
 
@@ -81,7 +83,7 @@ export default function TaskDashboard() {
             !!(t.recurrence && t.recurrence.frequency && t.recurrence.frequency !== 'none' && t.recurrence.frequency !== 'schedule');
 
         const overdueTasks = effectiveTasks.filter((t: any) => {
-            if (!t.dueDate || t.completed || isRecurring(t)) return false;
+            if (!t.dueDate || t.completed || t.skipped || isRecurring(t)) return false;
             return new Date(t.dueDate) < startOfToday;
         });
 
@@ -100,7 +102,7 @@ export default function TaskDashboard() {
         const todayTasks = getTasksForDate(now, effectiveTasks);
         const tomorrowTasks = getTasksForDate(tomorrow, effectiveTasks);
         const upcomingTasks = effectiveTasks.filter((t: any) => {
-            if (!t.dueDate || t.completed || isRecurring(t)) return false;
+            if (!t.dueDate || t.completed || t.skipped || isRecurring(t)) return false;
             return new Date(t.dueDate) > endOfTomorrow;
         });
 
@@ -111,7 +113,10 @@ export default function TaskDashboard() {
         if (upcomingTasks.length > 0) sections.push({ title: 'Upcoming', data: upcomingTasks });
 
         if (sections.length === 0 && effectiveTasks.length > 0) {
-            sections.push({ title: 'All Tasks', data: effectiveTasks });
+            const nonSkippedTasks = effectiveTasks.filter((t: any) => !t.skipped);
+            if (nonSkippedTasks.length > 0) {
+                sections.push({ title: 'All Tasks', data: nonSkippedTasks });
+            }
         }
 
         return sections;
@@ -138,16 +143,21 @@ export default function TaskDashboard() {
             <BlurTargetView ref={blurTargetRef} style={{ flex: 1 }}>
                 <SectionList
                     sections={displaySections}
-                    renderItem={({ item }) => (
-                        <View style={{ paddingHorizontal: SPACING.lg }}>
-                            <TaskCard
-                                task={item}
-                                onPress={() => { }}
-                                onComplete={handleComplete}
-                                isCompleting={completingTaskIds.includes(item._id)}
-                            />
-                        </View>
-                    )}
+                    renderItem={({ item }) => {
+    if (item.skipped) return null;
+    return (
+        <View style={{ paddingHorizontal: SPACING.lg }}>
+            <TaskCard
+                task={item}
+                onPress={() => { }}
+                onComplete={handleComplete}
+                onSkip={handleSkip}
+                isCompleting={completingTaskIds.includes(item._id)}
+                isSkipping={skippingTaskIds.includes(item._id)}
+            />
+        </View>
+    );
+}}
                     renderSectionHeader={({ section: { title, data } }) => (
                         <View style={[styles.tasksSection, { paddingBottom: SPACING.sm, backgroundColor: colors.background }]}>
                             <View style={styles.sectionHeader}>

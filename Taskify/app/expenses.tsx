@@ -10,8 +10,10 @@ import {
   ShieldCheck,
   Upload
 } from 'lucide-react-native';
+import { HardDriveDownload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
+  FlatList,
   ScrollView,
   StatusBar,
   Text,
@@ -199,16 +201,16 @@ export default function ExpensesScreen() {
 
         {/* Month Selector Horizontal Strip */}
         <View style={styles.monthSelectorWrapper}>
-          <ScrollView
+          <FlatList
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.monthChipsRow}
-          >
-            {availableMonths.map((m) => {
+            data={availableMonths}
+            keyExtractor={(m) => m.key}
+            renderItem={({ item: m }) => {
               const isActive = activeMonthKey === m.key;
               return (
                 <TouchableOpacity
-                  key={m.key}
                   style={[
                     styles.monthChip,
                     {
@@ -259,8 +261,8 @@ export default function ExpensesScreen() {
                   </View>
                 </TouchableOpacity>
               );
-            })}
-          </ScrollView>
+            }}
+          />
         </View>
 
         {/* Quick Action Strip */}

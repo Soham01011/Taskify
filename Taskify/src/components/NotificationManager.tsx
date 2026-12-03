@@ -1,16 +1,16 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { RootState, AppDispatch } from '../store';
-import { updateGroupTask } from '../store/slices/groupSlice';
-import { NotificationService } from '../utils/notificationService';
-import { CalendarService } from '../utils/calendarService';
-import { registerBackgroundFetch } from '../utils/backgroundTasks';
-import * as Notifications from 'expo-notifications';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authApi } from '../api/auth';
-import { taskApi } from '../api/tasks';
 import { groupApi } from '../api/groups';
+import { taskApi } from '../api/tasks';
+import { AppDispatch, RootState } from '../store';
+import { updateGroupTask } from '../store/slices/groupSlice';
 import { updateTask } from '../store/slices/taskSlice';
+import { registerBackgroundFetch } from '../utils/backgroundTasks';
+import { CalendarService } from '../utils/calendarService';
+import { NotificationService } from '../utils/notificationService';
 
 
 export const NotificationManager: React.FC = () => {
@@ -19,15 +19,22 @@ export const NotificationManager: React.FC = () => {
     const groups = useSelector((state: RootState) => state.groups.groups);
     const { currentUserId, users } = useSelector((state: RootState) => state.auth);
     const currentUser = users.find(u => u.id === currentUserId);
-
+    const calendarSyncEnabled = currentUser?.preferences?.calendarSyncEnabled ?? false;
+    const preferences = currentUser?.preferences;
     // Use refs to avoid stale closures in notification listeners
     const tasksRef = React.useRef(tasks);
     const groupsRef = React.useRef(groups);
+    const dispatchRef = React.useRef(dispatch);
+    const currentUserRef = React.useRef(currentUser);
+    const currentUserIdRef = React.useRef(currentUserId);
 
     useEffect(() => {
         tasksRef.current = tasks;
         groupsRef.current = groups;
-    }, [tasks, groups]);
+        dispatchRef.current = dispatch;
+        currentUserRef.current = currentUser;
+        currentUserIdRef.current = currentUserId;
+    }, [tasks, groups, dispatch, currentUser, currentUserId]);
 
     useEffect(() => {
         // Initialize permissions and get push token
@@ -152,18 +159,17 @@ export const NotificationManager: React.FC = () => {
     useEffect(() => {
         // Sync both personal and group tasks whenever they change or preferences change
         const sync = async () => {
-            const calendarSyncEnabled = currentUser?.preferences?.calendarSyncEnabled ?? false;
             if (calendarSyncEnabled) {
                 await CalendarService.syncTasksToCalendar(tasks, groups);
             }
             await NotificationService.syncTasksWithNotifications(
                 tasks,
                 groups,
-                currentUser?.preferences
+                preferences
             );
         };
         sync();
-    }, [tasks, groups, currentUser?.preferences, dispatch]);
+    }, [tasks, groups, calendarSyncEnabled, preferences, dispatch]);
 
 
     useEffect(() => {

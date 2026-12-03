@@ -6,12 +6,14 @@ import {
     TouchableOpacity,
     Modal,
     Platform,
-    ScrollView,
+    FlatList,
 } from 'react-native';
 import { ChevronLeft, ChevronRight, X, Clock } from 'lucide-react-native';
 import { SPACING, RADIUS } from '../../constants/theme';
 import { Button } from './Button';
 import { useAppTheme } from '@/hooks/use-theme';
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
 interface DatePickerProps {
     visible: boolean;
@@ -187,10 +189,13 @@ export const DatePickerModal: React.FC<DatePickerProps> = ({
                         </View>
                         <View style={styles.timeInputRow}>
                             {/* Simplified time picker for demo - could be scrolling wheels */}
-                            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                                {Array.from({ length: 24 }).map((_, i) => (
+                            <FlatList
+                                horizontal
+                                showsHorizontalScrollIndicator={false}
+                                data={HOURS}
+                                keyExtractor={(i) => `hour-${i}`}
+                                renderItem={({ item: i }) => (
                                     <TouchableOpacity
-                                        key={`hour-${i}`}
                                         style={[styles.timeChip, hours === i && styles.activeTimeChip]}
                                         onPress={() => {
                                             dispatch({ type: 'SET_HOURS', payload: i });
@@ -203,8 +208,8 @@ export const DatePickerModal: React.FC<DatePickerProps> = ({
                                             {i.toString().padStart(2, '0')}:00
                                         </Text>
                                     </TouchableOpacity>
-                                ))}
-                            </ScrollView>
+                                )}
+                            />
                         </View>
                     </View>
 

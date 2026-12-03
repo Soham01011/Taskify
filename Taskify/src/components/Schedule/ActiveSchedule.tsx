@@ -3,8 +3,9 @@ import { useAppTheme } from '@/hooks/use-theme';
 import { Task } from '@/src/api/tasks';
 import { getTasksForDate } from '@/src/utils/calendar';
 import { Check, Clock, Repeat } from 'lucide-react-native';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+    FlatList,
     ScrollView,
     Text,
     TouchableOpacity,
@@ -67,7 +68,7 @@ export const ActiveSchedule: React.FC<ActiveScheduleProps> = ({
     const [currentTime, setCurrentTime] = useState<Date>(() => new Date());
 
     const verticalScrollRef = useRef<ScrollView>(null);
-    const horizontalScrollRef = useRef<ScrollView>(null);
+    const horizontalScrollRef = useRef<FlatList<Date>>(null);
 
     // Tick the clock every minute
     useEffect(() => {
@@ -90,7 +91,7 @@ export const ActiveSchedule: React.FC<ActiveScheduleProps> = ({
             list.push(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i));
         }
         return list;
-    }, [currentTime.getDate(), currentTime.getMonth(), currentTime.getFullYear()]);
+    }, [currentTime]);
 
     const todayIndex = 7;
 
@@ -99,27 +100,27 @@ export const ActiveSchedule: React.FC<ActiveScheduleProps> = ({
         const timer = setTimeout(() => {
             if (horizontalScrollRef.current) {
                 const itemWidth = 52;
-                horizontalScrollRef.current.scrollTo({ x: Math.max(0, (todayIndex - 2) * itemWidth), animated: false });
+                horizontalScrollRef.current.scrollToOffset({ offset: Math.max(0, (todayIndex - 2) * itemWidth), animated: false });
             }
         }, 100);
         return () => clearTimeout(timer);
     }, []);
 
     // Scroll vertical timeline to current time
-    const scrollToCurrentTime = (animated = true) => {
+    const scrollToCurrentTime = useCallback((animated = true) => {
         if (!verticalScrollRef.current) return;
         const now = new Date();
         const targetY = (now.getHours() + now.getMinutes() / 60) * HOUR_HEIGHT;
         const clamped = Math.max(0, Math.min(targetY, (24 - VISIBLE_HOURS) * HOUR_HEIGHT));
-        verticalScrollRef.current.scrollTo({ y: clamped, animated });
-    };
+        verticalScrollRef.current?.scrollTo?.({ y: clamped, animated });
+    }, []);
 
     useEffect(() => {
         if (isToday) {
             const timer = setTimeout(() => scrollToCurrentTime(false), 150);
             return () => clearTimeout(timer);
         }
-    }, [isToday]);
+    }, [isToday, scrollToCurrentTime]);
 
     // Tasks for the selected date (including recurring)
     const dayTasks = useMemo(() => getTasksForDate(selectedDate, tasks), [selectedDate, tasks]);
@@ -230,19 +231,19 @@ export const ActiveSchedule: React.FC<ActiveScheduleProps> = ({
             {/* Schedule card */}
             <View style={[styles.scheduleCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 {/* Horizontal Day Picker */}
-                <ScrollView
+                <FlatList
                     ref={horizontalScrollRef}
                     horizontal
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.daysScrollContent}
                     style={styles.daysScrollView}
-                >
-                    {dateList.map((d) => {
+                    data={dateList}
+                    keyExtractor={(d) => d.toISOString()}
+                    renderItem={({ item: d }) => {
                         const isSelected = isSameDay(d, selectedDate);
                         const isTodayItem = isSameDay(d, currentTime);
                         return (
                             <TouchableOpacity
-                                key={d.toISOString()}
                                 style={[
                                     styles.dayChip,
                                     isSelected && [styles.dayChipSelected, { backgroundColor: colors.primary }],
@@ -261,8 +262,8 @@ export const ActiveSchedule: React.FC<ActiveScheduleProps> = ({
                                 )}
                             </TouchableOpacity>
                         );
-                    })}
-                </ScrollView>
+                    }}
+                />
 
                 <View style={[styles.divider, { backgroundColor: colors.border }]} />
 

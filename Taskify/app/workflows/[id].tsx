@@ -6,7 +6,7 @@ import { WorkflowCanvas } from '@/src/components/Workflows/WorkflowCanvas';
 import { SPACING } from '@/src/constants/theme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, Edit2, Plus, Settings } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { styles } from '@/assets/styles/workflow-id.styles'
@@ -28,7 +28,7 @@ export default function WorkflowDetailScreen() {
     const [editingNode, setEditingNode] = useState<WorkflowNode | null>(null);
     const { currentUserId } = useSelector((state: RootState) => state.auth);
 
-    const fetchDag = async () => {
+    const fetchDag = useCallback(async () => {
         try {
             const response = await workflowsApi.getDag(id as string);
             let fetchedDag = response.data;
@@ -82,7 +82,7 @@ export default function WorkflowDetailScreen() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id]);
 
     const handleNodeDragEnd = async (nodeId: string, x: number, y: number) => {
         try {
@@ -105,7 +105,7 @@ export default function WorkflowDetailScreen() {
 
     useEffect(() => {
         fetchDag();
-    }, [id]);
+    }, [fetchDag]);
 
     if (loading || !dag) {
         return (

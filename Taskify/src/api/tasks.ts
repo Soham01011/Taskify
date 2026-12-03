@@ -36,6 +36,8 @@ export interface Task {
     updated_at: string;
     groupId?: string;
     groupName?: string;
+    skipped?: boolean;
+    skipped_at?: string | Date;
 }
 
 export interface FetchTasksParams {
@@ -54,8 +56,15 @@ export interface PaginatedTasksResponse {
     };
 }
 
+export interface SkippedRecurringTaskItem {
+    id: string;
+    title: string;
+    skipped_at: string | Date;
+}
+
 export interface WeeklyEvaluationResponse {
     week: string;
+    weeks_ago?: number;
     evaluation_window: {
         from: string;
         to: string;
@@ -69,6 +78,7 @@ export interface WeeklyEvaluationResponse {
         completion_rate_percent: number;
         recurring_tasks: number;
         one_off_tasks: number;
+        skipped_recurring_tasks?: number;
     };
     subtasks: {
         total: number;
@@ -79,6 +89,10 @@ export interface WeeklyEvaluationResponse {
     insights: {
         most_productive_day: string | null;
         most_productive_day_completions: number;
+    };
+    skipped_recurring?: {
+        count: number;
+        tasks: SkippedRecurringTaskItem[];
     };
 }
 
@@ -123,6 +137,9 @@ export const taskApi = {
 
     complete: (id: string) =>
         client.patch<Task>(`/tasks/${id}/complete/`),
+
+    skip: (id: string) =>
+        client.patch<Task>(`/tasks/${id}/skip/`),
 
     addSubtask: (id: string, data: { title: string; dueDate?: string }) =>
         client.post<Task>(`/tasks/${id}/subtasks/`, data),

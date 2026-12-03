@@ -50,6 +50,8 @@ export function useIdeas() {
 
     const [state, localDispatch] = useReducer(ideasReducer, initialState);
     const hasAttemptedInitialSync = useRef(false);
+    // Ref to hold any highlight timeout so we can clean it up on unmount
+    const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const getLatestTimestamp = useCallback((): string | null => {
         if (ideas.length === 0) return null;
@@ -84,7 +86,9 @@ export function useIdeas() {
                 const freshIds = incoming.filter(i => !existingIds.has(i._id)).map(i => i._id);
                 if (freshIds.length > 0) {
                     localDispatch({ type: 'HIGHLIGHT_NEW_IDEAS', payload: freshIds });
-                    setTimeout(() => localDispatch({ type: 'SET_NEW_IDEA_IDS', payload: new Set() }), 3000);
+                    highlightTimerRef.current = setTimeout(() => {
+                        localDispatch({ type: 'SET_NEW_IDEA_IDS', payload: new Set() });
+                    }, 3000);
                 }
             }
             localDispatch({ type: 'SET_SYNCING', payload: false });
@@ -104,6 +108,17 @@ export function useIdeas() {
             }
         }
     }, [currentUserId, loadIdeas, getLatestTimestamp, backgroundSync]);
+
+    // Cleanup timer on unmount to avoid effect-needs-cleanup warning
+    useEffect(() => {
+        return () => {
+            if (highlightTimerRef.current) {
+                clearTimeout(highlightTimerRef.current);
+                highlightTimerRef.current = null;
+            }
+        };
+    }, []);
+
 
     const handleRefresh = async () => {
         localDispatch({ type: 'SET_REFRESHING', payload: true });
@@ -156,3 +171,4 @@ export function useIdeas() {
         handleDeleteThread,
     };
 }
+

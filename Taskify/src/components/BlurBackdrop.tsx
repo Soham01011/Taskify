@@ -30,10 +30,12 @@ export const BlurBackdrop: React.FC<BlurBackdropProps> = ({
     const progress = useSharedValue(0);
 
     useEffect(() => {
-        progress.value = withTiming(visible ? 1 : 0, {
-            duration,
-            easing: Easing.bezier(0.4, 0, 0.2, 1),
-        });
+        progress.set(
+            withTiming(visible ? 1 : 0, {
+                duration,
+                easing: Easing.bezier(0.4, 0, 0.2, 1)
+            })
+        );
     }, [visible, duration]);
 
     const blurProps = useAnimatedProps(() => ({

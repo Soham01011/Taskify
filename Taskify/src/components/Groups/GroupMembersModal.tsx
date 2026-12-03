@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity, FlatList } from 'react-native';
 import { User, Trash2, ShieldAlert, X } from 'lucide-react-native';
 import { GenieAnimation } from '../GenieAnimation';
 import { useAppTheme } from '@/hooks/use-theme';
@@ -93,9 +93,13 @@ export const GroupMembersModal: React.FC<GroupMembersModalProps> = ({ groupId, o
                     </TouchableOpacity>
                 </View>
 
-                <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>
-                    {allMembers.map(renderMember)}
-                </ScrollView>
+                <FlatList
+                    style={{ maxHeight: 300 }}
+                    showsVerticalScrollIndicator={false}
+                    data={allMembers}
+                    keyExtractor={(m) => (typeof m === 'string' ? m : m._id)}
+                    renderItem={({ item }) => renderMember(item)}
+                />
 
                 {isAdmin && (
                     <View style={styles.adminSection}>

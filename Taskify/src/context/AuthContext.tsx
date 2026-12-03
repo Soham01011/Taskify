@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../store';
@@ -22,7 +22,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const currentUser = users.find(u => u.id === currentUserId);
 
-    const verifyCurrentToken = async () => {
+    const verifyCurrentToken = useCallback(async () => {
         if (!currentUser?.accessToken) {
             console.log('No access token found, logging out...');
             dispatch(logout());
@@ -72,9 +72,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 setIsChecking(false);
             }
         }
-    };
+    }, [currentUser, dispatch]); // stable: only changes when user/dispatch changes
 
-    const handleAppStateChange = async (nextAppState: AppStateStatus) => {
+    const handleAppStateChange = useCallback(async (nextAppState: AppStateStatus) => {
         if (
             appState.current.match(/inactive|background/) &&
             nextAppState === 'active'
@@ -97,7 +97,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         appState.current = nextAppState;
-    };
+    }, [verifyCurrentToken]); // stable: only changes when verifyCurrentToken changes
 
     useEffect(() => {
         // 1. Check on app open (Initial mount)
@@ -112,7 +112,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             clearTimeout(timer);
             subscription.remove();
         };
-    }, [currentUserId]); // Re-run if user changes
+    }, [verifyCurrentToken, handleAppStateChange]); // Re-run if user changes
 
     return (
         <AuthContext.Provider value={{ isChecking }}>

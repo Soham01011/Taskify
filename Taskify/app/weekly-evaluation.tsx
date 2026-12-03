@@ -32,6 +32,7 @@ import {
     EvaluationSubtasksCard,
     EvaluationDailyBreakdownCard,
     EvaluationInsightCard,
+    EvaluationSkippedTasksCard,
 } from '@/src/components/WeeklyEvaluation';
 
 export default function WeeklyEvaluationScreen() {
@@ -150,7 +151,7 @@ export default function WeeklyEvaluationScreen() {
     // ─── Report State (200) ──────────────────────────────────────────────────
     if (!report) return null;
 
-    const { summary, subtasks, daily_breakdown, insights, evaluation_window, week } = report;
+    const { summary, subtasks, daily_breakdown, insights, evaluation_window, week, skipped_recurring } = report;
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -186,6 +187,15 @@ export default function WeeklyEvaluationScreen() {
 
                 {/* Task category counts */}
                 <EvaluationSummaryTiles summary={summary} colors={colors} styles={styles} />
+
+                {/* Skipped Recurring Tasks Card */}
+                {skipped_recurring && skipped_recurring.count > 0 && (
+                    <EvaluationSkippedTasksCard
+                        skippedData={skipped_recurring}
+                        colors={colors}
+                        styles={styles}
+                    />
+                )}
 
                 {/* Subtask completion */}
                 <EvaluationSubtasksCard subtasks={subtasks} colors={colors} styles={styles} />

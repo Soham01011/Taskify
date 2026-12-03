@@ -89,7 +89,7 @@ export const CreateNodeModal = ({
                 }).catch(() => setFetchingData(false));
             }
         }
-    }, [isExisting, sourceType]);
+    }, [isExisting, sourceType, isEditing]);
 
     const handleSave = async () => {
         setLoading(true);

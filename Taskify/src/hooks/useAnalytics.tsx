@@ -25,6 +25,10 @@ export const useAnalytics = () => {
         // --- 1. Quick Stats ---
         const totalCompleted = tasks.filter((t: any) => t.completed).length;
 
+        // Calculate Skipped Recurring Tasks
+        const skippedRecurringTasks = tasks.filter((t: any) => t.skipped);
+        const totalSkipped = skippedRecurringTasks.length;
+
         // Calculate Late Completions
         const lateCompleted = tasks.filter((t: any) => {
             if (!t.completed || !t.dueDate || !t.updated_at) return false;
@@ -125,7 +129,9 @@ export const useAnalytics = () => {
                 totalCompleted,
                 currentStreak,
                 lateCompleted,
+                totalSkipped,
             },
+            skippedRecurringTasks,
             weeklyProductivity,
             completionRate: {
                 percentage: completionPercentage,

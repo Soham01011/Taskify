@@ -25,6 +25,7 @@ interface EvaluationSummaryTilesProps {
         total_tasks: number;
         recurring_tasks: number;
         one_off_tasks: number;
+        skipped_recurring_tasks?: number;
     };
     colors: any;
     styles: any;
@@ -40,6 +41,9 @@ export const EvaluationSummaryTiles: React.FC<EvaluationSummaryTilesProps> = ({
             <Tile label="Total Tasks" value={summary.total_tasks} colors={colors} />
             <Tile label="Recurring" value={summary.recurring_tasks} colors={colors} />
             <Tile label="One-off" value={summary.one_off_tasks} colors={colors} />
+            {summary.skipped_recurring_tasks !== undefined && (
+                <Tile label="Skipped" value={summary.skipped_recurring_tasks} colors={colors} />
+            )}
         </View>
     );
 };
