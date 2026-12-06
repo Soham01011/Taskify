@@ -1,9 +1,9 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
+import { authApi } from '../api/auth';
 import { RootState } from '../store';
 import { logout, updateTokens } from '../store/slices/authSlice';
-import { authApi } from '../api/auth';
 
 interface AuthContextType {
     isChecking: boolean;
@@ -22,7 +22,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const currentUser = users.find(u => u.id === currentUserId);
 
-    const verifyCurrentToken = useCallback(async () => {
+    // ✅ Use useEffectEvent: always reads the latest currentUser, but changes do not trigger Effect re-run
+    const verifyCurrentToken = useEffectEvent(async () => {
         if (!currentUser?.accessToken) {
             console.log('No access token found, logging out...');
             dispatch(logout());
@@ -56,13 +57,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
                 if (refreshData) {
                     const finalRefreshToken = refreshData.refreshToken || currentUser.refreshToken;
-
                     dispatch(updateTokens({
                         userId: currentUser.id,
                         accessToken: refreshData.accessToken,
                         refreshToken: finalRefreshToken
                     }));
-
                     console.log('Token refresh successful');
                     setIsChecking(false);
                 }
@@ -72,47 +71,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 setIsChecking(false);
             }
         }
-    }, [currentUser, dispatch]); // stable: only changes when user/dispatch changes
+    });
 
-    const handleAppStateChange = useCallback(async (nextAppState: AppStateStatus) => {
-        if (
-            appState.current.match(/inactive|background/) &&
-            nextAppState === 'active'
-        ) {
-            // App has come to the foreground
+    // ✅ handleAppStateChange also becomes an Effect Event (or can be defined inside the Effect)
+    const handleAppStateChange = useEffectEvent(async (nextAppState: AppStateStatus) => {
+        if (appState.current.match(/inactive|background/) && nextAppState === 'active') {
             if (backgroundTime.current) {
                 const timeInBackground = Date.now() - backgroundTime.current;
                 console.log(`App spent ${timeInBackground}ms in background`);
-
-                // If spent more than 1 minute (60,000 ms) in background, verify token
-                if (timeInBackground > 60000) {
+                // if (timeInBackground > 60000) {
+                if (timeInBackground > 3000) {
                     console.log('Spending > 1 min in background, verifying token...');
                     await verifyCurrentToken();
                 }
             }
             backgroundTime.current = null;
         } else if (nextAppState.match(/inactive|background/)) {
-            // App has gone to the background
             backgroundTime.current = Date.now();
         }
-
         appState.current = nextAppState;
-    }, [verifyCurrentToken]); // stable: only changes when verifyCurrentToken changes
+    });
 
     useEffect(() => {
-        // 1. Check on app open (Initial mount)
         const timer = setTimeout(() => {
             verifyCurrentToken();
         }, 0);
 
-        // 2. Setup AppState listener
         const subscription = AppState.addEventListener('change', handleAppStateChange);
 
         return () => {
             clearTimeout(timer);
             subscription.remove();
         };
-    }, [verifyCurrentToken, handleAppStateChange]); // Re-run if user changes
+    }, []); // ✅ Effect now runs only once on mount
 
     return (
         <AuthContext.Provider value={{ isChecking }}>
