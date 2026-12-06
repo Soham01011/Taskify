@@ -5,12 +5,13 @@ import Animated, {
     Easing,
     Extrapolation,
     interpolate,
-    runOnJS,
     useAnimatedStyle,
     useSharedValue,
     withSpring,
     withTiming,
 } from 'react-native-reanimated';
+
+import { scheduleOnRN } from 'react-native-worklets';
 
 interface GenieAnimationProps {
     children: React.ReactNode;
@@ -32,7 +33,7 @@ export const GenieAnimation: React.FC<GenieAnimationProps> = ({
                     0,
                     { duration: 250, easing: Easing.bezier(0.4, 0, 0.2, 1) },
                     (finished) => {
-                        if (finished && onExited) runOnJS(onExited)();
+                        if (finished && onExited) scheduleOnRN(onExited);
                     }
                 )
             );
