@@ -11,7 +11,6 @@ import Animated, {
     withTiming,
 } from 'react-native-reanimated';
 
-import { scheduleOnRN } from 'react-native-worklets';
 
 interface GenieAnimationProps {
     children: React.ReactNode;
@@ -31,18 +30,21 @@ export const GenieAnimation: React.FC<GenieAnimationProps> = ({
             progress.set(
                 withTiming(
                     0,
-                    { duration: 250, easing: Easing.bezier(0.4, 0, 0.2, 1) },
-                    (finished) => {
-                        if (finished && onExited) scheduleOnRN(onExited);
-                    }
+                    { duration: 250, easing: Easing.bezier(0.4, 0, 0.2, 1) }
                 )
             );
+
+            const timer = setTimeout(() => {
+                onExited?.();
+            }, 250);
+
+            return () => clearTimeout(timer);
         } else {
-            progress.value = withSpring(1, {
+            progress.set(withSpring(1, {
                 damping: 18,
                 stiffness: 90,
                 mass: 1.2,
-            });
+            }));
         }
     }, [exiting]);
 
