@@ -150,9 +150,11 @@ export async function exportAndShareBackup(
   payload: BackupPayload,
   password: string
 ): Promise<string> {
-  const { uri, fileName } = await createEncryptedBackupFile(payload, password);
 
-  const available = await Sharing.isAvailableAsync();
+  const [{ uri, fileName }, available] = await Promise.all([
+    createEncryptedBackupFile(payload, password),
+    Sharing.isAvailableAsync(),
+  ]);
   if (available) {
     await Sharing.shareAsync(uri, {
       mimeType: 'application/octet-stream',
