@@ -71,25 +71,32 @@ export const HoloColorPicker: React.FC<IPickerProps> = ({
 
     // Stable mutable refs to prevent PanResponder / Effect thrashing
     const colorRef = useRef<HSVColor>(initialHsv);
-    colorRef.current = color;
-
     const onColorChangeRef = useRef(onColorChange);
-    onColorChangeRef.current = onColorChange;
-
     const onColorSelectedRef = useRef(onColorSelected);
-    onColorSelectedRef.current = onColorSelected;
-
     const onOldColorSelectedRef = useRef(onOldColorSelected);
-    onOldColorSelectedRef.current = onOldColorSelected;
-
     const isInteractingRef = useRef<boolean>(false);
     const prevSyncedHexRef = useRef<string>(hsvToHex(initialHsv).toLowerCase());
     const prevNotifiedHueRef = useRef<number>(initialHsv.h);
-
     const layoutRef = useRef({ width: 0, height: 0 });
     const pagePosRef = useRef({ pageX: 0, pageY: 0 });
     const pickerSizeRef = useRef<number>(0);
-    pickerSizeRef.current = pickerSize;
+
+    // Sync refs after commit — outside render, safe for React Compiler
+    useEffect(() => {
+        colorRef.current = color;
+    }, [color]);
+    useEffect(() => {
+        onColorChangeRef.current = onColorChange;
+    }, [onColorChange]);
+    useEffect(() => {
+        onColorSelectedRef.current = onColorSelected;
+    }, [onColorSelected]);
+    useEffect(() => {
+        onOldColorSelectedRef.current = onOldColorSelected;
+    }, [onOldColorSelected]);
+    useEffect(() => {
+        pickerSizeRef.current = pickerSize;
+    }, [pickerSize]);
 
     // Sync external prop color changes ONLY when user is NOT actively dragging
     // and only when hex value has actually changed to prevent render loops.

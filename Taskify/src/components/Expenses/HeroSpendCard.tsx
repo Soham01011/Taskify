@@ -7,7 +7,7 @@ import {
   Sparkles,
   Tag,
 } from 'lucide-react-native';
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Animated,
   Text,
@@ -25,7 +25,7 @@ interface Props {
 export const HeroSpendCard: React.FC<Props> = ({ summary, onReviewUncategorized }) => {
   const { colors, isDark } = useAppTheme();
   const [isFlipped, setIsFlipped] = useState(false);
-  const flipAnim = useRef(new Animated.Value(0)).current;
+  const [flipAnim] = useState(() => new Animated.Value(0));
 
   const toggleFlip = () => {
     if (isFlipped) {
