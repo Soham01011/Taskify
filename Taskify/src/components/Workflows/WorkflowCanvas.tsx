@@ -1,15 +1,16 @@
+import { styles } from "@/assets/styles/workflow-canvas.styles";
 import { WorkflowEdge, WorkflowNode } from '@/src/api/workflows';
-import { styles } from "@/assets/styles/workflow-canvas.styles"
-import { Clock, Lightbulb, Square, CheckSquare } from 'lucide-react-native';
-import React, { useState, useEffect } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { CheckSquare, Clock, Lightbulb, Square } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
     useAnimatedStyle,
-    useSharedValue,
-    runOnJS
+    useSharedValue
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
+
+import { scheduleOnRN } from 'react-native-worklets';
 
 interface WorkflowCanvasProps {
     nodes: WorkflowNode[];
@@ -26,7 +27,7 @@ const NodeWrapper = ({ node, colors, scale, onNodePress, onNodeDragEnd, handleNo
     const isIdea = node.source_type === 'IDEA';
     const title = node.source_data?.title || 'Unknown Node';
     const dateStr = node.due_date ? new Date(node.due_date).toLocaleDateString() : 'No date';
-    
+
     // Node's localized drag state
     const nodeX = useSharedValue(node.position_x);
     const nodeY = useSharedValue(node.position_y);
@@ -49,13 +50,13 @@ const NodeWrapper = ({ node, colors, scale, onNodePress, onNodeDragEnd, handleNo
         .onUpdate((event) => {
             nodeX.set(nodeSavedX.get() + event.translationX / scale.get());
             nodeY.set(nodeSavedY.get() + event.translationY / scale.get());
-            runOnJS(handleNodeDragUpdate)(node._id, nodeX.get(), nodeY.get());
+            scheduleOnRN(handleNodeDragUpdate, node._id, nodeX.get(), nodeY.get());
         })
         .onEnd(() => {
             nodeSavedX.set(nodeX.get());
             nodeSavedY.set(nodeY.get());
             if (onNodeDragEnd) {
-                runOnJS(onNodeDragEnd)(node._id, nodeX.value, nodeY.value);
+                scheduleOnRN(onNodeDragEnd, node._id, nodeX.value, nodeY.value);
             }
         });
 
@@ -136,11 +137,11 @@ export const WorkflowCanvas: React.FC<WorkflowCanvasProps> = ({ nodes, edges, co
     const savedTranslateY = useSharedValue(0);
 
     // Track active dragging positions for real-time edge updates
-    const [livePositions, setLivePositions] = useState<Record<string, {x: number, y: number}>>({});
+    const [livePositions, setLivePositions] = useState<Record<string, { x: number, y: number }>>({});
 
     // Sync when props change
     useEffect(() => {
-        const initialPositions: Record<string, {x: number, y: number}> = {};
+        const initialPositions: Record<string, { x: number, y: number }> = {};
         nodes.forEach(n => {
             initialPositions[n._id] = { x: n.position_x, y: n.position_y };
         });
@@ -203,11 +204,11 @@ export const WorkflowCanvas: React.FC<WorkflowCanvasProps> = ({ nodes, edges, co
         <GestureDetector gesture={combinedGesture}>
             <View style={styles.container}>
                 <Animated.View style={[styles.canvas, animatedStyle]}>
-                    <Svg 
-                        width={svgWidth} 
-                        height={svgHeight} 
-                        viewBox={`${svgX} ${svgY} ${svgWidth} ${svgHeight}`} 
-                        style={{ position: 'absolute', top: svgY, left: svgX, overflow: 'visible' }} 
+                    <Svg
+                        width={svgWidth}
+                        height={svgHeight}
+                        viewBox={`${svgX} ${svgY} ${svgWidth} ${svgHeight}`}
+                        style={{ position: 'absolute', top: svgY, left: svgX, overflow: 'visible' }}
                         pointerEvents="none"
                     >
                         {edges.map((edge) => {
@@ -224,7 +225,7 @@ export const WorkflowCanvas: React.FC<WorkflowCanvasProps> = ({ nodes, edges, co
                             const y1 = p1.y + NODE_HEIGHT; // Bottom of parent
                             const x2 = p2.x + NODE_WIDTH / 2;
                             const y2 = p2.y; // Top of child
-                            
+
                             // Bezier curve for premium flowing look
                             const path = `M ${x1} ${y1} C ${x1} ${y1 + 50}, ${x2} ${y2 - 50}, ${x2} ${y2}`;
 
@@ -241,14 +242,14 @@ export const WorkflowCanvas: React.FC<WorkflowCanvasProps> = ({ nodes, edges, co
                         })}
                     </Svg>
                     {nodes.map((node) => (
-                        <NodeWrapper 
-                            key={node._id} 
-                            node={node} 
-                            colors={colors} 
-                            scale={scale} 
-                            onNodePress={onNodePress} 
-                            onNodeDragEnd={onNodeDragEnd} 
-                            handleNodeDragUpdate={handleNodeDragUpdate} 
+                        <NodeWrapper
+                            key={node._id}
+                            node={node}
+                            colors={colors}
+                            scale={scale}
+                            onNodePress={onNodePress}
+                            onNodeDragEnd={onNodeDragEnd}
+                            handleNodeDragUpdate={handleNodeDragUpdate}
                             onNodeComplete={onNodeComplete}
                         />
                     ))}
