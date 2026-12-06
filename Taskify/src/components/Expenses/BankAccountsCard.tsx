@@ -39,7 +39,7 @@ export const BankAccountsCard: React.FC<Props> = ({ bankAccounts, totalSettledOu
       <View style={styles.list}>
         {bankAccounts.map((item, idx) => (
           <View
-            key={item.account || idx}
+            key={item.account || `${item.totalOutflow}`}
             style={[
               styles.accountRow,
               { backgroundColor: isDark ? '#171C22' : '#F8FAFC', borderColor: colors.border },

@@ -195,7 +195,7 @@ export default function AnalyticsScreen() {
                             const skippedDate = task.skipped_at ? new Date(task.skipped_at) : null;
                             return (
                                 <View
-                                    key={task._id || `analytics-skipped-${index}`}
+                                    key={task._id || `${task.title}-${task.skipped_at ?? ''}`}
                                     style={[
                                         styles.skippedTaskItem,
                                         index < analytics.skippedRecurringTasks.length - 1 && {

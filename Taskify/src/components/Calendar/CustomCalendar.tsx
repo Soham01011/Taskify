@@ -14,7 +14,15 @@ interface CustomCalendarProps {
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const DAYS = [
+    { id: 'mon', label: 'M' },
+    { id: 'tue', label: 'T' },
+    { id: 'wed', label: 'W' },
+    { id: 'thu', label: 'T' },
+    { id: 'fri', label: 'F' },
+    { id: 'sat', label: 'S' },
+    { id: 'sun', label: 'S' },
+];
 
 export const CustomCalendar: React.FC<CustomCalendarProps> = ({ colors, tasks, selectedDate, onSelectDate }) => {
     const [currentMonth, setCurrentMonth] = useState(selectedDate.getMonth());
@@ -75,8 +83,8 @@ export const CustomCalendar: React.FC<CustomCalendarProps> = ({ colors, tasks, s
                         {i}
                     </Text>
                     <View style={styles.dotsContainer}>
-                        {dots.map((_, idx) => (
-                            <View key={`dot-${idx}`} style={[
+                        {dots.map((task) => (
+                            <View key={task._id || `${currentYear}-${currentMonth}-${i}-${task.title}`} style={[
                                 styles.dot, 
                                 { backgroundColor: isSelected ? '#FFF' : colors.primary }
                             ]} />
@@ -106,8 +114,8 @@ export const CustomCalendar: React.FC<CustomCalendarProps> = ({ colors, tasks, s
             </View>
 
             <View style={styles.daysHeader}>
-                {DAYS.map((d, i) => (
-                    <Text key={`dh-${i}`} style={[styles.dayHeaderText, { color: colors.textSecondary }]}>{d}</Text>
+                {DAYS.map((d) => (
+                    <Text key={d.id} style={[styles.dayHeaderText, { color: colors.textSecondary }]}>{d.label}</Text>
                 ))}
             </View>
 

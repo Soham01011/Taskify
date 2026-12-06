@@ -68,13 +68,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                     true
                 )
             );
-                withSequence(
-                    withTiming(0.45, { duration: 600 }),
-                    withTiming(0.9, { duration: 600 })
-                ),
-                -1,
-                true
-            );
         } else {
             pulseAnim.set(withTiming(1, { duration: 250 }));
         }

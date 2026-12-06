@@ -35,7 +35,7 @@ export const DailyCadenceChart: React.FC<Props> = ({ cadence, dailyAverage }) =>
                 : '#E2E8F0';
 
           return (
-            <View key={item.dayLabel || idx} style={styles.barColumn}>
+            <View key={item.dayLabel || `${item.percentage}`} style={styles.barColumn}>
               {/* Bar track and fill */}
               <View style={styles.track}>
                 <View

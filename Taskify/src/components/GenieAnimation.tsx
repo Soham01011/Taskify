@@ -36,12 +36,6 @@ export const GenieAnimation: React.FC<GenieAnimationProps> = ({
                     }
                 )
             );
-                0,
-                { duration: 250, easing: Easing.bezier(0.4, 0, 0.2, 1) },
-                (finished) => {
-                    if (finished && onExited) runOnJS(onExited)();
-                }
-            );
         } else {
             progress.value = withSpring(1, {
                 damping: 18,

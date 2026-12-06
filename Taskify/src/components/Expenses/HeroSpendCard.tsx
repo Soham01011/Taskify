@@ -192,7 +192,7 @@ export const HeroSpendCard: React.FC<Props> = ({ summary, onReviewUncategorized 
             </Text>
             {summary.topSettledOutflows.slice(0, 3).map((item, idx) => (
               <View
-                key={item.id || idx}
+                key={item.id || `${item.counterparty}-${item.amount}`}
                 style={[
                   styles.microListItem,
                   { backgroundColor: isDark ? '#171C22' : '#F8FAFC' },

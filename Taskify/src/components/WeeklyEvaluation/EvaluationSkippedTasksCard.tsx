@@ -41,7 +41,7 @@ export const EvaluationSkippedTasksCard: React.FC<EvaluationSkippedTasksCardProp
                     const skippedDate = task.skipped_at ? new Date(task.skipped_at) : null;
                     return (
                         <View
-                            key={task.id || `skipped-${index}`}
+                            key={task.id || `${task.title}-${task.skipped_at ?? ''}`}
                             style={[
                                 cardStyles.taskItem,
                                 index < skippedData.tasks.length - 1 && {
