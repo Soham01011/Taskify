@@ -8,8 +8,8 @@ import { mateApi } from '../api/mate';
 import { taskApi } from '../api/tasks';
 import { MATE_MODELS } from '../constants/mateModels';
 import { AppDispatch, RootState } from '../store';
-import { fetchIdeas } from '../store/slices/ideaSlice';
 import { fetchGroups } from '../store/slices/groupSlice';
+import { fetchIdeas } from '../store/slices/ideaSlice';
 import { fetchTasks, selectUnifiedTasks } from '../store/slices/taskSlice';
 import { useDeviceCapability } from '../utils/usedevicecapability';
 import { buildSystemPrompt, isoDate } from './TaskMate/matePrompts';
@@ -30,6 +30,7 @@ export const useTaskMate = (enabled: boolean = true) => {
     const [input, setInput] = useState('');
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const currentPromptRef = useRef('');
+    const streamingMetaRef = useRef<{ id: string; timestamp: number } | null>(null);
 
     const [shouldLoad, setShouldLoad] = useState(false);
 
@@ -289,6 +290,12 @@ export const useTaskMate = (enabled: boolean = true) => {
             timestamp: Date.now()
         }]);
 
+        // anchor the streaming message identity to this send, outside render
+        streamingMetaRef.current = {
+            id: `streaming-${Date.now()}`,
+            timestamp: Date.now(),
+        };
+
         try {
             const lowText = text.toLowerCase();
             const words = lowText.split(/\s+/);
@@ -423,6 +430,7 @@ export const useTaskMate = (enabled: boolean = true) => {
             } catch (cleanupErr) {
                 console.log("[MATE:CLEANUP_ERR]", cleanupErr);
             }
+            streamingMetaRef.current = null;
         }
     };
 
@@ -448,14 +456,14 @@ export const useTaskMate = (enabled: boolean = true) => {
     }, [history]);
 
     const displayMessages = [...messages];
-    if (llm.isGenerating && llm.response) {
+    if (llm.isGenerating && llm.response && streamingMetaRef.current) {
         const cleaned = llm.response.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').trim();
         if (cleaned) {
             displayMessages.push({
-                id: 'streaming-' + Date.now(),
+                id: streamingMetaRef.current.id,
                 role: 'assistant',
                 content: cleaned,
-                timestamp: Date.now()
+                timestamp: streamingMetaRef.current.timestamp,
             });
         }
     }
