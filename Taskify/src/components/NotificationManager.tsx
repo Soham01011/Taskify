@@ -82,7 +82,7 @@ export const NotificationManager: React.FC = () => {
                         if (data.type === 'PERSONAL_TASK') {
                             const res = await taskApi.complete(taskId);
                             if (res.data) {
-                                dispatch(updateTask(res.data));
+                                dispatchRef.current(updateTask(res.data));
                             }
                         } else if (data.type === 'GROUP_TASK') {
                             const group = groupsRef.current.find(g => g.tasks.some(t => t._id === taskId));
@@ -91,7 +91,7 @@ export const NotificationManager: React.FC = () => {
                                 // Find the updated task in the group response
                                 const updatedTask = res.data.tasks.find(t => t._id === taskId);
                                 if (updatedTask) {
-                                    dispatch(updateGroupTask({
+                                    dispatchRef.current(updateGroupTask({
                                         groupId: group._id,
                                         task: updatedTask
                                     }));
@@ -121,14 +121,14 @@ export const NotificationManager: React.FC = () => {
             if (data.type === 'GROUP_TASK_ASSIGNED') {
                 // Update local store with the new task
                 if (data.groupId) {
-                    dispatch(updateGroupTask({
+                    dispatchRef.current(updateGroupTask({
                         groupId: data.groupId as string,
                         task: data
                     }));
                 }
 
                 // If assigned to current user, give immediate feedback and schedule reminder
-                const prefs = currentUser?.preferences;
+                const prefs = currentUserRef.current?.preferences;
                 if (data.userId === currentUserId && prefs?.notificationsEnabled !== false && prefs?.groupNotificationsEnabled !== false) {
                     // Show immediate notification
                     await Notifications.scheduleNotificationAsync({

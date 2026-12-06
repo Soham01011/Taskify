@@ -39,7 +39,7 @@ const NodeWrapper = ({ node, colors, scale, onNodePress, onNodeDragEnd, handleNo
         nodeY.set(node.position_y);
         nodeSavedX.set(node.position_x);
         nodeSavedY.set(node.position_y);
-    }, [node.position_x, node.position_y]);
+    }, [node.position_x, node.position_y, nodeX, nodeY, nodeSavedX, nodeSavedY]);
 
     const nodeDragGesture = Gesture.Pan()
         .onStart(() => {

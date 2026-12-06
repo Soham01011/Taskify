@@ -36,7 +36,7 @@ export const BlurBackdrop: React.FC<BlurBackdropProps> = ({
                 easing: Easing.bezier(0.4, 0, 0.2, 1)
             })
         );
-    }, [visible, duration]);
+    }, [visible, duration, progress]);
 
     const blurProps = useAnimatedProps(() => ({
         intensity: progress.value * maxIntensity,

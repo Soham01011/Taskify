@@ -16,9 +16,9 @@ const getShortDayName = (date: Date) => {
 
 export const useAnalytics = () => {
     const rawTasks = useSelector(selectUnifiedTasks);
-    const tasks = rawTasks || [];
 
     return useMemo(() => {
+        const tasks = rawTasks || [];
         const now = new Date();
         const todayStr = getLocalDateString(now);
         
@@ -140,5 +140,5 @@ export const useAnalytics = () => {
             },
             upcomingWorkload,
         };
-    }, [tasks]);
+    }, [rawTasks]);
 };
