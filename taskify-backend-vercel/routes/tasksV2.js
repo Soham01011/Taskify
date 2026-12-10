@@ -107,7 +107,7 @@ async function createTaskV2(req, res) {
     const now = new Date();
 
     const { template, instances } = await runInTransaction(async (session) => {
-      const opts = session ? { session } : {};
+      const opts = session ? { session, ordered: true } : {};
 
       if (type === 'scheduled') {
         const startDate = new Date(dueDate || recurrence.startDate || req.body.startDate);
@@ -426,7 +426,7 @@ router.delete('/templates/:id', verifyToken, async (req, res) => {
     const now = new Date();
 
     const tpl = await runInTransaction(async (session) => {
-      const opts = session ? { session } : {};
+      const opts = session ? { session, ordered: true } : {};
       const template = await TaskTemplate.findOneAndUpdate(
         { _id: req.params.id, userId, deleted_at: null },
         { deleted_at: now, updated_at: now },

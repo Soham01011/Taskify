@@ -17,6 +17,7 @@ const { withDB } = require('./lib/db');
 
 const authRoutes          = require('./routes/auth');
 const taskRoutes          = require('./routes/tasks');
+const { router: taskV2Routes } = require('./routes/tasksV2');
 const groupRoutes         = require('./routes/groups');
 const userRoutes          = require('./routes/users');
 const notificationRoutes  = require('./routes/notifications');
@@ -35,6 +36,7 @@ app.use(withDB);
 // Routes
 app.use('/api/auth',          authRoutes);
 app.use('/api/tasks',         taskRoutes);
+app.use('/api/v2/tasks',      taskV2Routes);
 app.use('/api/groups',        groupRoutes);
 app.use('/api/users',         userRoutes);
 app.use('/api/notifications', notificationRoutes);
