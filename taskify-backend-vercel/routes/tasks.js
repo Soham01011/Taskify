@@ -209,7 +209,10 @@ router.get('/', verifyToken, async (req, res) => {
     if (created_at) {
       const filterDate = new Date(created_at);
       if (!isNaN(filterDate.getTime())) {
-        query.created_at = { $gt: filterDate };
+        query.$or = [
+          { created_at: { $gt: filterDate } },
+          { completed: false }
+        ];
       }
     }
 
