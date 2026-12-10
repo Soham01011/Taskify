@@ -5,15 +5,9 @@ const User = require('../models/User');
 const { sendMultiplePushNotifications } = require('../utils/notificationService');
 const { calculateNextDueDate, calculateInitialDueDate, generateScheduleDates } = require('../utils/taskRecurrence');
 const verifyToken = require('../middleware/auth');
-const { router: tasksV2Router, createTaskV2 } = require('./tasksV2');
-
-router.use('/', tasksV2Router);
 
 // Create a new task (with optional subtasks and recurrence)
 router.post('/', verifyToken, async (req, res) => {
-  if (process.env.USE_TEMPLATES_V2 === 'true') {
-    return createTaskV2(req, res);
-  }
   try {
     const { title, description, dueDate, subtasks, timeSlots, timeSlot, alarm_type, alarm_reminder_time, recurrence } = req.body;
     const userId = req.userId;

@@ -254,7 +254,7 @@ async function createTaskV2(req, res) {
   }
 }
 
-router.post('/v2', verifyToken, createTaskV2);
+router.post('/', verifyToken, createTaskV2);
 
 // ─── PATCH /instances/:id/complete ───────────────────────────────────────────
 router.patch('/instances/:id/complete', verifyToken, async (req, res) => {
