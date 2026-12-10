@@ -10,7 +10,7 @@ import { MATE_MODELS } from '../constants/mateModels';
 import { AppDispatch, RootState } from '../store';
 import { fetchGroups } from '../store/slices/groupSlice';
 import { fetchIdeas } from '../store/slices/ideaSlice';
-import { fetchTasks, selectUnifiedTasks } from '../store/slices/taskSlice';
+import { addV2Task, syncTasks, selectUnifiedTasks } from '../store/slices/taskSlice';
 import { useDeviceCapability } from '../utils/usedevicecapability';
 import { buildSystemPrompt, isoDate } from './TaskMate/matePrompts';
 import { AgentStatus, ChatMessage } from './TaskMate/types';
@@ -30,7 +30,7 @@ export const useTaskMate = (enabled: boolean = true) => {
     const [input, setInput] = useState('');
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const currentPromptRef = useRef('');
-    const streamingMetaRef = useRef<{ id: string; timestamp: number } | null>(null);
+    const [streamingMeta, setStreamingMeta] = useState<{ id: string; timestamp: number } | null>(null);
 
     const [shouldLoad, setShouldLoad] = useState(false);
 
@@ -67,7 +67,7 @@ export const useTaskMate = (enabled: boolean = true) => {
                     const dateObj = new Date(fullDueDate);
                     const utcDueDate = isNaN(dateObj.getTime()) ? fullDueDate : dateObj.toISOString();
 
-                    const response = await taskApi.create({
+                    const response = await taskApi.createV2({
                         title: args.title,
                         description: args.description,
                         dueDate: utcDueDate,
@@ -77,7 +77,10 @@ export const useTaskMate = (enabled: boolean = true) => {
                             frequency: 'none'
                         }
                     });
-                    dispatch(fetchTasks());
+                    if (response?.data?.template) {
+                        dispatch(addV2Task(response.data));
+                    }
+                    dispatch(syncTasks());
                     const successMsg = `✅ Task created: ${args.title}`;
                     const toolResult = `SUCCESS: ${successMsg}`;
                     console.log("[MATE:TOOL_RESULT] createTask:", toolResult);
@@ -291,10 +294,10 @@ export const useTaskMate = (enabled: boolean = true) => {
         }]);
 
         // anchor the streaming message identity to this send, outside render
-        streamingMetaRef.current = {
+        setStreamingMeta({
             id: `streaming-${Date.now()}`,
             timestamp: Date.now(),
-        };
+        });
 
         try {
             const lowText = text.toLowerCase();
@@ -430,7 +433,7 @@ export const useTaskMate = (enabled: boolean = true) => {
             } catch (cleanupErr) {
                 console.log("[MATE:CLEANUP_ERR]", cleanupErr);
             }
-            streamingMetaRef.current = null;
+            setStreamingMeta(null);
         }
     };
 
@@ -456,14 +459,14 @@ export const useTaskMate = (enabled: boolean = true) => {
     }, [history]);
 
     const displayMessages = [...messages];
-    if (llm.isGenerating && llm.response && streamingMetaRef.current) {
+    if (llm.isGenerating && llm.response && streamingMeta) {
         const cleaned = llm.response.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '').trim();
         if (cleaned) {
             displayMessages.push({
-                id: streamingMetaRef.current.id,
+                id: streamingMeta.id,
                 role: 'assistant',
                 content: cleaned,
-                timestamp: streamingMetaRef.current.timestamp,
+                timestamp: streamingMeta.timestamp,
             });
         }
     }

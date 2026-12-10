@@ -128,7 +128,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                     style: 'destructive',
                     onPress: async () => {
                         try {
-                            await taskApi.delete(task._id);
+                            await taskApi.deleteInstance(task._id);
                             dispatch(removeTask(task._id));
                         } catch (err) {
                             console.error('Failed to delete task', err);

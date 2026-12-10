@@ -1,7 +1,7 @@
 import { useMemo, useCallback, useRef, useEffect, useReducer } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '@/src/store';
-import { fetchTasks, updateTask, completeTask, skipTask, selectUnifiedTasks } from '@/src/store/slices/taskSlice';
+import { syncTasks, fetchTasks, updateTask, completeTask, skipTask, selectUnifiedTasks } from '@/src/store/slices/taskSlice';
 import { taskApi, FetchTasksParams } from '@/src/api/tasks';
 import { Group } from '@/src/api/groups';
 
@@ -104,40 +104,19 @@ export function useTasks() {
         }
     };
 
-    const getLatestTimestamp = useCallback(() => {
-        if (tasks.length === 0) return null;
-        return tasks.reduce((latest, task) => {
-            if (!task.created_at) return latest;
-            const taskTime = new Date(task.created_at).getTime();
-            const latestTime = new Date(latest).getTime();
-            return taskTime > latestTime ? task.created_at : latest;
-        }, tasks[0].created_at);
-    }, [tasks]);
-
     useEffect(() => {
         if (currentUserId && !hasAttemptedInitialSync.current) {
             hasAttemptedInitialSync.current = true;
-            const latest = getLatestTimestamp();
-            if (latest) {
-                loadTasks({ created_at: latest, pageNumber: 1, pageSize: 15 });
-            } else {
-                loadTasks({ pageNumber: 1, pageSize: 15 });
-            }
+            dispatch(syncTasks());
         }
-    }, [currentUserId, loadTasks, getLatestTimestamp]);
+    }, [currentUserId, dispatch]);
 
     const onRefresh = async () => {
         dashboardDispatch({ type: 'SET_REFRESHING', payload: true });
-        const latest = getLatestTimestamp();
         try {
-            if (latest) {
-                await dispatch(fetchTasks({ created_at: latest, pageNumber: 1, pageSize: 15 })).unwrap();
-            } else {
-                await dispatch(fetchTasks({ pageNumber: 1, pageSize: 15 })).unwrap();
-            }
+            await dispatch(syncTasks()).unwrap();
         } catch (err) {
             console.error('Refresh failed', err);
-            loadTasks({ pageNumber: 1, pageSize: 15 });
         } finally {
             dashboardDispatch({ type: 'SET_REFRESHING', payload: false });
         }

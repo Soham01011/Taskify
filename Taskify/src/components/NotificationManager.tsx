@@ -7,7 +7,7 @@ import { groupApi } from '../api/groups';
 import { taskApi } from '../api/tasks';
 import { AppDispatch, RootState } from '../store';
 import { updateGroupTask } from '../store/slices/groupSlice';
-import { updateTask } from '../store/slices/taskSlice';
+import { syncTasks } from '../store/slices/taskSlice';
 import { registerBackgroundFetch } from '../utils/backgroundTasks';
 import { CalendarService } from '../utils/calendarService';
 import { NotificationService } from '../utils/notificationService';
@@ -80,9 +80,9 @@ export const NotificationManager: React.FC = () => {
                 if (actionIdentifier === 'MARK_COMPLETED') {
                     try {
                         if (data.type === 'PERSONAL_TASK') {
-                            const res = await taskApi.complete(taskId);
-                            if (res.data) {
-                                dispatchRef.current(updateTask(res.data));
+                            const res = await taskApi.completeInstance(taskId);
+                            if (res.data?.instance) {
+                                dispatchRef.current(syncTasks() as any);
                             }
                         } else if (data.type === 'GROUP_TASK') {
                             const group = groupsRef.current.find(g => g.tasks.some(t => t._id === taskId));

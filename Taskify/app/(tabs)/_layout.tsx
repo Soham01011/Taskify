@@ -1,7 +1,6 @@
 import { useAppTheme } from '@/hooks/use-theme';
 import { Tabs } from 'expo-router';
 import { Bot, LayoutDashboard, Lightbulb, Menu, Users } from 'lucide-react-native';
-import React from 'react';
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function TabLayout() {

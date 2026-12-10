@@ -134,7 +134,7 @@ export class CalendarService {
                     this.cachedCalendarId = writable.id;
                     return writable.id;
                 }
-            } catch {}
+            } catch { }
             return null;
         }
     }
@@ -274,7 +274,7 @@ export class CalendarService {
                     for (let i = 1; i < matchingEvents.length; i++) {
                         try {
                             await Calendar.deleteEventAsync(matchingEvents[i].id);
-                        } catch {}
+                        } catch { }
                     }
                     return primeEvent.id;
                 }
@@ -361,7 +361,7 @@ export class CalendarService {
                 } else if (eventMap[taskId]) {
                     try {
                         await Calendar.deleteEventAsync(eventMap[taskId]);
-                    } catch {}
+                    } catch { }
                     delete eventMap[taskId];
                 }
             }
@@ -371,7 +371,7 @@ export class CalendarService {
                 if (!activeTaskIds.has(taskId)) {
                     try {
                         await Calendar.deleteEventAsync(eventId);
-                    } catch {}
+                    } catch { }
                     delete eventMap[taskId];
                 }
             }

@@ -1,11 +1,11 @@
 import { styles } from '@/assets/styles/expenseSkeleton.style';
 import { useAppTheme } from '@/hooks/use-theme';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, View } from 'react-native';
 
 export const ExpenseSkeleton: React.FC = () => {
   const { colors, isDark } = useAppTheme();
-  const pulseAnim = useRef(new Animated.Value(0.35)).current;
+  const [pulseAnim] = useState(() => new Animated.Value(0.35));
 
   useEffect(() => {
     const pulse = Animated.loop(

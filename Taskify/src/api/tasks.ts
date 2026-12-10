@@ -18,7 +18,7 @@ export interface Task {
     alarm_type?: 'push' | 'alarm';
     alarm_reminder_time?: string;
     recurrence?: {
-        frequency: 'none' | 'daily' | 'weekly' | 'monthly' | 'six-months' | 'annually' | 'schedule';
+        frequency: 'none' | 'daily' | 'weekly' | 'monthly' | 'six-months' | 'annually' | 'schedule' | 'scheduled';
         startDate?: string;
         endDate?: string;
         time?: string;
@@ -38,6 +38,85 @@ export interface Task {
     groupName?: string;
     skipped?: boolean;
     skipped_at?: string | Date;
+    // v2 master/instance metadata when projected from TaskInstance + TaskTemplate
+    template_id?: string;
+    template_type?: 'single' | 'recurring' | 'scheduled';
+    occurrence_date?: string;
+    status?: 'pending' | 'completed' | 'skipped';
+}
+
+export interface TaskTemplate {
+    _id: string;
+    userId: string;
+    title: string;
+    description?: string;
+    type: 'single' | 'recurring' | 'scheduled';
+    dueDate?: string;
+    subtasks?: Subtask[];
+    timeSlots?: { hours: number; minutes: number }[];
+    alarm_type?: 'push' | 'alarm';
+    alarm_reminder_time?: string;
+    recurrence?: Task['recurrence'];
+    next_occurrence_at?: string | null;
+    last_completed_occurrence_at?: string | null;
+    created_at?: string;
+    updated_at?: string;
+    deleted_at?: string | null;
+}
+
+export interface TaskInstance {
+    _id: string;
+    userId: string;
+    template_id: string;
+    title?: string;
+    description?: string;
+    dueDate?: string;
+    occurrence_date: string;
+    status: 'pending' | 'completed' | 'skipped';
+    completed_at?: string | null;
+    skipped_at?: string | null;
+    subtasks?: Subtask[];
+    timeSlots?: { hours: number; minutes: number }[];
+    alarm_type?: 'push' | 'alarm';
+    alarm_reminder_time?: string;
+    created_at?: string;
+    updated_at?: string;
+    deleted_at?: string | null;
+}
+
+export interface TaskSyncParams {
+    cursor?: string;
+    now?: string;
+    lookaheadDays?: number;
+    lookbackDays?: number;
+    limit?: number;
+    after?: string;
+    relevanceAfter?: string;
+}
+
+export interface TaskSyncTombstone {
+    entityType: 'template' | 'instance';
+    id: string;
+}
+
+export interface TaskSyncResponse {
+    templates?: TaskTemplate[];
+    instances?: TaskInstance[];
+    tombstones?: TaskSyncTombstone[];
+    nextCursor?: string | null;
+    relevanceAfter?: string | null;
+    hasMore?: boolean;
+    fullResyncRequired?: boolean;
+}
+
+export interface CreateTaskV2Response {
+    template: TaskTemplate;
+    instances: TaskInstance[];
+}
+
+export interface CompleteInstanceResponse {
+    instance: TaskInstance;
+    nextInstance: TaskInstance | null;
 }
 
 export interface FetchTasksParams {
@@ -119,7 +198,7 @@ export const taskApi = {
         timeSlots?: { hours: number; minutes: number }[];
         timeSlot?: { hours: number; minutes: number } | number;
         recurrence?: {
-            frequency: 'none' | 'daily' | 'weekly' | 'monthly' | 'six-months' | 'annually' | 'schedule';
+            frequency: 'none' | 'daily' | 'weekly' | 'monthly' | 'six-months' | 'annually' | 'schedule' | 'scheduled';
             startDate?: string;
             endDate?: string;
             time?: string;
@@ -130,7 +209,34 @@ export const taskApi = {
             timeOfDay?: string;
         };
     }) =>
-        client.post<Task | Task[]>('/tasks/', data),
+        client.post<Task | Task[] | CreateTaskV2Response>('/v2/tasks/', data),
+
+    sync: (params?: TaskSyncParams) =>
+        client.get<TaskSyncResponse>('/v2/tasks/sync', { params }),
+
+    createV2: (data: {
+        title: string;
+        description?: string;
+        dueDate?: string;
+        subtasks?: { title: string; dueDate?: string }[];
+        alarm_type?: 'push' | 'alarm';
+        alarm_reminder_time?: string;
+        timeSlots?: { hours: number; minutes: number }[];
+        recurrence?: Task['recurrence'];
+    }) =>
+        client.post<CreateTaskV2Response>('/v2/tasks', data),
+
+    completeInstance: (id: string) =>
+        client.patch<CompleteInstanceResponse>(`/v2/tasks/instances/${id}/complete`),
+
+    updateInstance: (id: string, data: Partial<TaskInstance>) =>
+        client.patch<TaskInstance>(`/v2/tasks/instances/${id}`, data),
+
+    deleteInstance: (id: string) =>
+        client.delete<{ message: string; instance: TaskInstance }>(`/v2/tasks/instances/${id}`),
+
+    deleteTemplate: (id: string) =>
+        client.delete<{ message: string; template: TaskTemplate }>(`/v2/tasks/templates/${id}`),
 
     update: (id: string, data: Partial<Task>) =>
         client.put<Task>(`/tasks/${id}/`, data),

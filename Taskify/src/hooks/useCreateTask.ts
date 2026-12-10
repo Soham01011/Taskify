@@ -1,11 +1,11 @@
-import { useReducer, useCallback, useRef } from 'react';
+import { useCallback, useReducer, useRef } from 'react';
 import { Alert } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
-import { AppDispatch, RootState } from '../store';
-import { taskApi } from '../api/tasks';
 import { groupApi } from '../api/groups';
-import { fetchTasks, addTasks } from '../store/slices/taskSlice';
+import { taskApi } from '../api/tasks';
+import { AppDispatch, RootState } from '../store';
 import { fetchGroups } from '../store/slices/groupSlice';
+import { addTasks, addV2Task, syncTasks } from '../store/slices/taskSlice';
 import { CalendarService } from '../utils/calendarService';
 
 export type RecurrenceFrequency = 'none' | 'daily' | 'weekly' | 'monthly' | 'six-months' | 'annually' | 'schedule';
@@ -273,29 +273,35 @@ export function useCreateTask(onSuccess: () => void) {
                     });
                 }
             } else {
-                const response = await taskApi.create({
+                const response = await taskApi.createV2({
                     title: state.title.trim(),
                     description: state.description.trim(),
                     dueDate: effectiveDueDate,
                     timeSlots: timeSlotsPayload,
-                    timeSlot: { hours: state.timeSlotHours, minutes: state.timeSlotMinutes },
                     subtasks: state.subtasks.map(s => ({ title: s.title, completed: false })),
                     alarm_type: state.alarmType,
                     alarm_reminder_time: state.alarmReminderTime?.toISOString() || effectiveDueDate,
                     recurrence: recurrenceData,
                 });
                 if (response?.data) {
-                    dispatch(addTasks(response.data));
+                    const data = response.data as any;
+                    if (data.template && Array.isArray(data.instances)) {
+                        dispatch(addV2Task(data));
+                    } else {
+                        dispatch(addTasks(data));
+                    }
                 }
-                dispatch(fetchTasks());
+                dispatch(syncTasks());
 
                 // If alarm or calendar sync is enabled, sync each created task to local calendar
                 if (state.alarmType === 'alarm' || currentUser?.preferences?.calendarSyncEnabled) {
                     const createdTask = response?.data;
                     if (Array.isArray(createdTask)) {
-                        for (const taskItem of createdTask) {
-                            await CalendarService.createOrUpdateTaskEvent(taskItem);
-                        }
+                        await Promise.all(
+                            createdTask.map((taskItem) =>
+                                CalendarService.createOrUpdateTaskEvent(taskItem)
+                            )
+                        );
                     } else {
                         const taskPayload = createdTask || {
                             title: state.title.trim(),

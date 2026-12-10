@@ -27,9 +27,11 @@ if (!isExpoGo) {
         try {
             console.log('Background fetch execution started');
 
-            let currentUserId = await AsyncStorage.getItem('currentUserId');
-            let accessToken = await AsyncStorage.getItem('accessToken');
-            const refreshToken = await AsyncStorage.getItem('refreshToken');
+            const [currentUserId, accessToken, refreshToken] = await Promise.all([
+                AsyncStorage.getItem('currentUserId'),
+                AsyncStorage.getItem('accessToken'),
+                AsyncStorage.getItem('refreshToken'),
+            ]);
 
             // 1. Refresh auth tokens if refreshToken is available
             if (refreshToken) {
