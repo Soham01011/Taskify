@@ -313,7 +313,7 @@ router.patch('/instances/:id/complete', verifyToken, async (req, res) => {
                 deleted_at: null
               }
             },
-            { upsert: true, new: true, ...opts }
+            { upsert: true, returnDocument:'after', ...opts }
           );
 
           await TaskChangeLog.create([{
@@ -374,7 +374,7 @@ router.patch('/instances/:id', verifyToken, async (req, res) => {
     const inst = await TaskInstance.findOneAndUpdate(
       { _id: req.params.id, userId, deleted_at: null },
       updateData,
-      { new: true }
+      { returnDocument:'after' }
     );
     if (!inst) return res.status(404).json({ error: 'TaskInstance not found or not owned by user' });
 
@@ -401,7 +401,7 @@ router.delete('/instances/:id', verifyToken, async (req, res) => {
     const inst = await TaskInstance.findOneAndUpdate(
       { _id: req.params.id, userId, deleted_at: null },
       { deleted_at: now, updated_at: now },
-      { new: true }
+      { returnDocument:'after' }
     );
     if (!inst) return res.status(404).json({ error: 'TaskInstance not found or not owned by user' });
 
@@ -430,7 +430,7 @@ router.delete('/templates/:id', verifyToken, async (req, res) => {
       const template = await TaskTemplate.findOneAndUpdate(
         { _id: req.params.id, userId, deleted_at: null },
         { deleted_at: now, updated_at: now },
-        { new: true, ...opts }
+        { returnDocument:'after', ...opts }
       );
       if (!template) {
         const e = new Error('TaskTemplate not found or not owned by user');
