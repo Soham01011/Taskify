@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
-const { v7: uuidv7 } = require('uuid');
+const { randomUUID } = require('crypto');
 const User = require('../models/User');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
@@ -14,7 +14,7 @@ const generateTokens = (userId, existingRefreshToken = null) => {
   const accessToken = jwt.sign({ userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
   let refreshToken = existingRefreshToken;
   if (!refreshToken) {
-    refreshToken = jwt.sign({ userId, tokenId: uuidv7() }, JWT_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRES_IN });
+    refreshToken = jwt.sign({ userId, tokenId: randomUUID() }, JWT_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRES_IN });
   }
   return { accessToken, refreshToken, userId };
 };
