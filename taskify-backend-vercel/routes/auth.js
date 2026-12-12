@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
-const { v4: uuidv4 } = require('uuid');
+const { v7: uuidv7 } = require('uuid');
 const User = require('../models/User');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
@@ -14,7 +14,7 @@ const generateTokens = (userId, existingRefreshToken = null) => {
   const accessToken = jwt.sign({ userId }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
   let refreshToken = existingRefreshToken;
   if (!refreshToken) {
-    refreshToken = jwt.sign({ userId, tokenId: uuidv4() }, JWT_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRES_IN });
+    refreshToken = jwt.sign({ userId, tokenId: uuidv7() }, JWT_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRES_IN });
   }
   return { accessToken, refreshToken, userId };
 };
@@ -26,12 +26,12 @@ router.post('/register', async (req, res) => {
     if (existingUser) {
       return res.status(400).json({ error: 'Username already exists' });
     }
-
+    a
     const user = new User({ username, password });
     await user.save();
     res.status(201).json({ userId: user._id, username: user.username });
   } catch (error) {
-    console.log(error); 
+    console.log(error);
     res.status(400).json({ error: error.message });
   }
 });
@@ -100,7 +100,7 @@ router.post('/refresh', async (req, res) => {
     const { refreshToken } = req.body;
     const decoded = jwt.verify(refreshToken, JWT_SECRET);
     const user = await User.findById(decoded.userId);
-    
+
     if (!user || user.refreshToken !== refreshToken) {
       return res.status(401).json({ error: 'Invalid refresh token' });
     }
