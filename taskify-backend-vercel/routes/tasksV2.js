@@ -308,12 +308,10 @@ router.patch('/instances/:id/complete', verifyToken, async (req, res) => {
                 dueDate: nextOcc,
                 status: 'pending',
                 completed_at: null,
-                created_at: now,
-                updated_at: now,
                 deleted_at: null
               }
             },
-            { upsert: true, returnDocument:'after', ...opts }
+            { upsert: true, returnDocument: 'after', ...opts }
           );
 
           await TaskChangeLog.create([{
@@ -357,6 +355,7 @@ router.patch('/instances/:id/complete', verifyToken, async (req, res) => {
 
     res.json({ instance, nextInstance });
   } catch (err) {
+    console.error("Error in createInstance: ", err.status, ":", err.message)
     res.status(err.status || 400).json({ error: err.message });
   }
 });
@@ -374,7 +373,7 @@ router.patch('/instances/:id', verifyToken, async (req, res) => {
     const inst = await TaskInstance.findOneAndUpdate(
       { _id: req.params.id, userId, deleted_at: null },
       updateData,
-      { returnDocument:'after' }
+      { returnDocument: 'after' }
     );
     if (!inst) return res.status(404).json({ error: 'TaskInstance not found or not owned by user' });
 
@@ -401,7 +400,7 @@ router.delete('/instances/:id', verifyToken, async (req, res) => {
     const inst = await TaskInstance.findOneAndUpdate(
       { _id: req.params.id, userId, deleted_at: null },
       { deleted_at: now, updated_at: now },
-      { returnDocument:'after' }
+      { returnDocument: 'after' }
     );
     if (!inst) return res.status(404).json({ error: 'TaskInstance not found or not owned by user' });
 
@@ -430,7 +429,7 @@ router.delete('/templates/:id', verifyToken, async (req, res) => {
       const template = await TaskTemplate.findOneAndUpdate(
         { _id: req.params.id, userId, deleted_at: null },
         { deleted_at: now, updated_at: now },
-        { returnDocument:'after', ...opts }
+        { returnDocument: 'after', ...opts }
       );
       if (!template) {
         const e = new Error('TaskTemplate not found or not owned by user');
