@@ -7,7 +7,8 @@ import {
   pickBackupFile,
   readAndDecryptBackupFile,
 } from '@/src/services/backupService';
-import { useAppDispatch, useAppSelector } from '@/src/store';
+import { AppDispatch, RootState } from '@/src/store';
+import { useDispatch, useSelector } from 'react-redux';
 import { restoreExpenseData } from '@/src/store/slices/expenseSlice';
 import {
   AlertCircle,
@@ -57,7 +58,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({
   defaultIncludes,
 }) => {
   const { colors, isDark } = useAppTheme();
-  const dispatch = useAppDispatch();
+  const dispatch = useDispatch<AppDispatch>();
 
   // Tab State: 'export' | 'import'
   const [activeTab, setActiveTab] = useState<'export' | 'import'>(defaultTab);
@@ -87,8 +88,8 @@ export const BackupModal: React.FC<BackupModalProps> = ({
 
   // Data Sources
   const { notes, getAllNotesWithContent, restoreNotes } = useSecureNotes();
-  const { transactions, categories, merchantRules } = useAppSelector(
-    (state) => state.expense
+  const { transactions, categories, merchantRules } = useSelector(
+    (state: RootState) => state.expense
   );
 
   // Sync default tab when modal opens
