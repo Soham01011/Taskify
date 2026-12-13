@@ -36,6 +36,13 @@ export function normalizeDate(dateStr: string): string {
 /**
  * Generates duplicate-proof unique hash ID for transaction
  */
+export function cleanCounterpartyName(raw: string): string {
+  const cleaned = raw
+    .replace(/\s+(?:[$₹€£¥]|INR|USD|EUR|GBP|Rs\.?)\s*[0-9,]+(?:\.[0-9]+)?\s*$/i, '')
+    .trim();
+  return cleaned || raw.trim() || 'Unknown';
+}
+
 export function generateTransactionId(date: string, amount: number, refId: string, counterparty: string): string {
   const cleanRef = (refId || '').trim();
   if (cleanRef) {
@@ -155,7 +162,7 @@ export function parseGPayStatementText(
 
     if (typeMatch) {
       type = typeMatch[1].toLowerCase().startsWith('paid') ? 'debit' : 'credit';
-      counterparty = typeMatch[2].trim();
+      counterparty = cleanCounterpartyName(typeMatch[2]);
     }
 
     // UPI Transaction ID

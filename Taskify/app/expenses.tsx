@@ -1,6 +1,20 @@
 import { styles } from '@/assets/styles/expensesScreen.styles';
 import { useAppTheme } from '@/hooks/use-theme';
 import { BackupModal } from '@/src/components/Backup/BackupModal';
+import { DeleteDataModal } from '@/src/components/Expenses/DeleteDataModal';
+import { ManageGroupsModal } from '@/src/components/Expenses/ManageGroupsModal';
+import { AppDispatch } from '@/src/store';
+import {
+  addSubCategory,
+  deleteCategoryGroup,
+  deleteSubCategory,
+  deleteTransactionsByCounterparty,
+  deleteTransactionsByDateRange,
+  deleteTransactionsByMonth,
+  renameCategoryGroup,
+  renameSubCategory,
+} from '@/src/store/slices/expenseSlice';
+import { useDispatch } from 'react-redux';
 import { useRouter } from 'expo-router';
 import {
   Calendar,
@@ -8,7 +22,9 @@ import {
   FolderPlus,
   HardDriveDownload,
   Plus,
+  Settings2,
   ShieldCheck,
+  Trash2,
   Upload
 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
@@ -79,6 +95,9 @@ export default function ExpensesScreen() {
   const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [isBackupModalOpen, setIsBackupModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isManageGroupsOpen, setIsManageGroupsOpen] = useState(false);
+  const dispatch = useDispatch<AppDispatch>();
   const [groupToEdit, setGroupToEdit] = useState<CategoryGroup | null>(null);
   const [selectedTxForEdit, setSelectedTxForEdit] = useState<ExpenseTransaction | null>(null);
 
@@ -151,6 +170,24 @@ export default function ExpensesScreen() {
           >
             <FolderPlus size={14} color={colors.primary} />
             <Text style={[styles.headerActionPillText, { color: colors.primary }]}>Group</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.headerIconButton, { backgroundColor: isDark ? '#262A30' : '#F1F5F9' }]}
+            onPress={() => setIsManageGroupsOpen(true)}
+            activeOpacity={0.7}
+            accessibilityLabel="Manage Groups"
+          >
+            <Settings2 size={16} color={colors.textSecondary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.headerIconButton, { backgroundColor: isDark ? '#262A30' : '#F1F5F9' }]}
+            onPress={() => setIsDeleteModalOpen(true)}
+            activeOpacity={0.7}
+            accessibilityLabel="Delete Expense Data"
+          >
+            <Trash2 size={16} color={colors.danger} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -435,6 +472,36 @@ export default function ExpensesScreen() {
       <BackupModal
         visible={isBackupModalOpen}
         onClose={() => setIsBackupModalOpen(false)}
+      />
+
+      {/* Delete Expense Data Modal */}
+      <DeleteDataModal
+        visible={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        transactions={transactions}
+        onDeleteByCounterparty={(counterparty) => dispatch(deleteTransactionsByCounterparty(counterparty))}
+        onDeleteByMonth={(monthKey) => dispatch(deleteTransactionsByMonth(monthKey))}
+        onDeleteByDateRange={(startDate, endDate) =>
+          dispatch(deleteTransactionsByDateRange({ startDate, endDate }))
+        }
+      />
+
+      {/* Manage Groups & Sub-groups Modal */}
+      <ManageGroupsModal
+        visible={isManageGroupsOpen}
+        onClose={() => setIsManageGroupsOpen(false)}
+        categories={categories}
+        onRenameGroup={(id, newName) => dispatch(renameCategoryGroup({ id, newName }))}
+        onDeleteGroup={(id) => dispatch(deleteCategoryGroup(id))}
+        onAddSubCategory={(groupId, subCategory) =>
+          dispatch(addSubCategory({ groupId, subCategory }))
+        }
+        onRenameSubCategory={(groupId, oldName, newName) =>
+          dispatch(renameSubCategory({ groupId, oldName, newName }))
+        }
+        onDeleteSubCategory={(groupId, subCategory) =>
+          dispatch(deleteSubCategory({ groupId, subCategory }))
+        }
       />
     </SafeAreaView>
   );

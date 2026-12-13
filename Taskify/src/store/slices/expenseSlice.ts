@@ -243,6 +243,117 @@ export const expenseSlice = createSlice({
       }
     },
 
+    renameCategoryGroup: (
+      state,
+      action: PayloadAction<{ id: string; newName: string }>
+    ) => {
+      const { id, newName } = action.payload;
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+
+      const grp = state.categories.find((c) => c.id === id);
+      if (!grp || grp.name === trimmed) return;
+
+      const oldName = grp.name;
+      grp.name = trimmed;
+
+      state.transactions.forEach((tx) => {
+        if (tx.category === oldName) {
+          tx.category = trimmed;
+        }
+      });
+
+      state.merchantRules.forEach((rule) => {
+        if (rule.category === oldName) {
+          rule.category = trimmed;
+        }
+      });
+
+      if (state.filterCategory === oldName) {
+        state.filterCategory = trimmed;
+      }
+    },
+
+    addSubCategory: (
+      state,
+      action: PayloadAction<{ groupId: string; subCategory: string }>
+    ) => {
+      const { groupId, subCategory } = action.payload;
+      const trimmed = subCategory.trim();
+      if (!trimmed) return;
+
+      const grp = state.categories.find((c) => c.id === groupId);
+      if (!grp) return;
+
+      if (!grp.subCategories.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
+        grp.subCategories.push(trimmed);
+      }
+    },
+
+    renameSubCategory: (
+      state,
+      action: PayloadAction<{ groupId: string; oldName: string; newName: string }>
+    ) => {
+      const { groupId, oldName, newName } = action.payload;
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+
+      const grp = state.categories.find((c) => c.id === groupId);
+      if (!grp) return;
+
+      const idx = grp.subCategories.findIndex((s) => s === oldName);
+      if (idx === -1) return;
+      grp.subCategories[idx] = trimmed;
+
+      state.transactions.forEach((tx) => {
+        if (tx.category === grp.name && tx.subCategory === oldName) {
+          tx.subCategory = trimmed;
+        }
+      });
+
+      state.merchantRules.forEach((rule) => {
+        if (rule.category === grp.name && rule.subCategory === oldName) {
+          rule.subCategory = trimmed;
+        }
+      });
+    },
+
+    deleteSubCategory: (
+      state,
+      action: PayloadAction<{ groupId: string; subCategory: string }>
+    ) => {
+      const { groupId, subCategory } = action.payload;
+      const grp = state.categories.find((c) => c.id === groupId);
+      if (!grp) return;
+
+      grp.subCategories = grp.subCategories.filter((s) => s !== subCategory);
+      const generalSub = grp.subCategories.find(
+        (s) => s.toLowerCase() === 'general'
+      );
+
+      state.transactions.forEach((tx) => {
+        if (tx.category === grp.name && tx.subCategory === subCategory) {
+          if (generalSub) {
+            tx.subCategory = generalSub;
+          } else {
+            tx.category = 'Uncategorized';
+            tx.subCategory = 'General';
+          }
+        }
+      });
+
+      state.merchantRules.forEach((rule) => {
+        if (rule.category === grp.name && rule.subCategory === subCategory) {
+          if (generalSub) {
+            rule.subCategory = generalSub;
+          } else {
+            rule.category = 'Uncategorized';
+            rule.subCategory = 'General';
+          }
+        }
+      });
+    },
+
     // 6. Assign merchant's name directly to a group or sub-group
     assignMerchantToGroup: (
       state,
@@ -357,6 +468,31 @@ export const expenseSlice = createSlice({
       state.transactions = state.transactions.filter((t) => t.id !== action.payload);
     },
 
+    deleteTransactionsByCounterparty: (state, action: PayloadAction<string>) => {
+      const target = action.payload.trim().toLowerCase();
+      state.transactions = state.transactions.filter(
+        (t) => t.counterparty.trim().toLowerCase() !== target
+      );
+    },
+
+    deleteTransactionsByMonth: (state, action: PayloadAction<string>) => {
+      const monthPrefix = action.payload; // 'YYYY-MM'
+      state.transactions = state.transactions.filter(
+        (t) => !t.date.startsWith(monthPrefix)
+      );
+    },
+
+    deleteTransactionsByDateRange: (
+      state,
+      action: PayloadAction<{ startDate: string; endDate: string }>
+    ) => {
+      const { startDate, endDate } = action.payload;
+      state.transactions = state.transactions.filter((t) => {
+        const d = t.date.slice(0, 10);
+        return d < startDate || d > endDate;
+      });
+    },
+
     clearAllTransactions: (state) => {
       state.transactions = [];
     },
@@ -459,9 +595,16 @@ export const {
   createCategoryGroup,
   updateCategoryGroup,
   deleteCategoryGroup,
+  renameCategoryGroup,
+  addSubCategory,
+  renameSubCategory,
+  deleteSubCategory,
   assignMerchantToGroup,
   updateTransactionCategory,
   deleteTransaction,
+  deleteTransactionsByCounterparty,
+  deleteTransactionsByMonth,
+  deleteTransactionsByDateRange,
   clearAllTransactions,
   setSelectedMonth,
   setSearchQuery,
