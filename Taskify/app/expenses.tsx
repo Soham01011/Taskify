@@ -39,6 +39,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BankAccountsCard } from '../src/components/Expenses/BankAccountsCard';
 import { CategoryAccordion } from '../src/components/Expenses/CategoryAccordion';
+import { TaskExpenseComparisonCard } from '../src/components/Expenses/TaskExpenseComparisonCard';
 import { CreateMenuSheet } from '../src/components/Expenses/CreateMenuSheet';
 import { ExpenseSkeleton } from '../src/components/Expenses/ExpenseSkeleton';
 import { GroupManagerModal } from '../src/components/Expenses/GroupManagerModal';
@@ -379,6 +380,13 @@ export default function ExpensesScreen() {
               onCreateGroup={handleOpenCreateGroup}
               onEditGroup={handleOpenEditGroup}
               onSelectTransaction={(tx) => setSelectedTxForEdit(tx)}
+            />
+
+            {/* 4b. Task-Tracked Spend vs Statement Comparison */}
+            <TaskExpenseComparisonCard
+              colors={colors}
+              activeMonthKey={activeMonthKey}
+              monthSummary={monthSummary}
             />
 
             {/* 5. Transactions List with Filters & 1-tap Back */}

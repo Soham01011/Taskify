@@ -109,3 +109,21 @@ export interface MultiMonthSummary {
   highestSpendMonth: { monthLabel: string; amount: number } | null;
   lowestSpendMonth: { monthLabel: string; amount: number } | null;
 }
+
+export interface TaskExpenseLink {
+  category: string;
+  subCategory: string;
+  amount?: number; // Optional fixed amount
+}
+
+export interface TaskExpenseRecord {
+  id: string;
+  taskId: string;
+  taskTitle: string;
+  monthKey: string; // "YYYY-MM"
+  date: string; // "YYYY-MM-DD"
+  category: string;
+  subCategory: string;
+  amount: number;
+  completedAt: number;
+}

@@ -24,6 +24,7 @@ import { TaskBasicInputs } from './TaskBasicInputs';
 import { TaskPickers } from './TaskPickers';
 import { TaskSubtasks } from './TaskSubtasks';
 import { TimeSlotPicker } from './TimeSlotPicker';
+import { TaskExpensePicker } from './TaskExpensePicker';
 
 interface CreateTaskFormProps {
     onSuccess: () => void;
@@ -41,7 +42,7 @@ export const CreateTaskForm: React.FC<CreateTaskFormProps> = ({ onSuccess, onCan
     return (
         <View style={styles.container}>
 
-            <View style={[styles.card, (state.showRecurrencePicker || state.showTimeSlotPicker) && { maxHeight: 600 }]}>
+            <View style={[styles.card, (state.showRecurrencePicker || state.showTimeSlotPicker || state.showExpensePicker) && { maxHeight: 600 }]}>
                 <ScrollView
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
@@ -64,6 +65,23 @@ export const CreateTaskForm: React.FC<CreateTaskFormProps> = ({ onSuccess, onCan
                             minutes={state.timeSlotMinutes}
                             setMinutes={(val) => setField('timeSlotMinutes', val)}
                             dueDate={state.dueDate}
+                        />
+                    )}
+
+                    {state.showExpensePicker && (
+                        <TaskExpensePicker
+                            colors={colors}
+                            selectedCategory={state.expenseCategory}
+                            setSelectedCategory={(val) => setField('expenseCategory', val)}
+                            selectedSubCategory={state.expenseSubCategory}
+                            setSelectedSubCategory={(val) => setField('expenseSubCategory', val)}
+                            expenseAmount={state.expenseAmount}
+                            setExpenseAmount={(val) => setField('expenseAmount', val)}
+                            onClear={() => {
+                                setField('expenseCategory', null);
+                                setField('expenseSubCategory', null);
+                                setField('expenseAmount', '');
+                            }}
                         />
                     )}
 
@@ -130,15 +148,31 @@ export const CreateTaskForm: React.FC<CreateTaskFormProps> = ({ onSuccess, onCan
                     endDate={state.endDate}
                     onRecurrencePress={() => {
                         setField('showRecurrencePicker', !state.showRecurrencePicker);
-                        if (!state.showRecurrencePicker) setField('showTimeSlotPicker', false);
+                        if (!state.showRecurrencePicker) {
+                            setField('showTimeSlotPicker', false);
+                            setField('showExpensePicker', false);
+                        }
                     }}
                     timeSlotHours={state.timeSlotHours}
                     timeSlotMinutes={state.timeSlotMinutes}
                     onTimeSlotPress={() => {
                         setField('showTimeSlotPicker', !state.showTimeSlotPicker);
-                        if (!state.showTimeSlotPicker) setField('showRecurrencePicker', false);
+                        if (!state.showTimeSlotPicker) {
+                            setField('showRecurrencePicker', false);
+                            setField('showExpensePicker', false);
+                        }
                     }}
                     isTimeSlotActive={state.showTimeSlotPicker}
+                    onExpensePress={() => {
+                        setField('showExpensePicker', !state.showExpensePicker);
+                        if (!state.showExpensePicker) {
+                            setField('showRecurrencePicker', false);
+                            setField('showTimeSlotPicker', false);
+                        }
+                    }}
+                    isExpenseActive={state.showExpensePicker}
+                    expenseCategory={state.expenseCategory}
+                    expenseAmount={state.expenseAmount}
                 />
 
                 <View style={styles.divider} />

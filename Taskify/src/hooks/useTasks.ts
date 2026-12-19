@@ -2,6 +2,7 @@ import { useMemo, useCallback, useRef, useEffect, useReducer } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '@/src/store';
 import { syncTasks, fetchTasks, updateTask, completeTask, skipTask, selectUnifiedTasks } from '@/src/store/slices/taskSlice';
+import { recordTaskExpense } from '@/src/store/slices/expenseSlice';
 import { taskApi, FetchTasksParams } from '@/src/api/tasks';
 import { Group } from '@/src/api/groups';
 
@@ -49,6 +50,7 @@ export function useTasks() {
     const { currentUserId } = useSelector((state: RootState) => state.auth);
     const groups = useSelector((state: RootState) => state.groups.groups);
     const ideas = useSelector((state: RootState) => state.ideas.ideas);
+    const taskExpenseLinks = useSelector((state: RootState) => state.expense.taskExpenseLinks || {});
 
     const [state, dashboardDispatch] = useReducer(dashboardReducer, initialState);
     const { refreshing, isCreating, filter, sortOrder, lastParams } = state;
@@ -131,12 +133,34 @@ export function useTasks() {
 
         try {
             await dispatch(completeTask(id)).unwrap();
+            const completedTask = tasks.find((t) => t._id === id);
+            const link =
+                taskExpenseLinks[id] ||
+                (completedTask?.template_id ? taskExpenseLinks[completedTask.template_id] : undefined);
+            if (link) {
+                const now = new Date();
+                const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                const dateStr = `${monthKey}-${String(now.getDate()).padStart(2, '0')}`;
+                dispatch(
+                    recordTaskExpense({
+                        id: `taskexp_${id}_${dateStr}`,
+                        taskId: id,
+                        taskTitle: completedTask?.title || 'Task',
+                        monthKey,
+                        date: dateStr,
+                        category: link.category,
+                        subCategory: link.subCategory,
+                        amount: link.amount ?? 0,
+                        completedAt: Date.now(),
+                    })
+                );
+            }
         } catch (err) {
             console.error('Failed to complete task', err);
         } finally {
             completingRef.current.delete(id);
         }
-    }, [dispatch]);
+    }, [dispatch, tasks, taskExpenseLinks]);
 
     const handleSkip = useCallback(async (id: string) => {
         if (skippingRef.current.has(id)) {

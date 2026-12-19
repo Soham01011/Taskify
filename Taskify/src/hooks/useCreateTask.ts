@@ -6,6 +6,7 @@ import { taskApi } from '../api/tasks';
 import { AppDispatch, RootState } from '../store';
 import { fetchGroups } from '../store/slices/groupSlice';
 import { addTasks, addV2Task, syncTasks } from '../store/slices/taskSlice';
+import { linkTaskExpense } from '../store/slices/expenseSlice';
 import { CalendarService } from '../utils/calendarService';
 
 export type RecurrenceFrequency = 'none' | 'daily' | 'weekly' | 'monthly' | 'six-months' | 'annually' | 'schedule';
@@ -47,6 +48,10 @@ export interface TaskFormState {
     timeSlotHours: number;
     timeSlotMinutes: number;
     showTimeSlotPicker: boolean;
+    showExpensePicker: boolean;
+    expenseCategory: string | null;
+    expenseSubCategory: string | null;
+    expenseAmount: string;
 }
 
 type FormAction =
@@ -89,6 +94,10 @@ const initialState: TaskFormState = {
     timeSlotHours: 0,
     timeSlotMinutes: 30,
     showTimeSlotPicker: false,
+    showExpensePicker: false,
+    expenseCategory: null,
+    expenseSubCategory: null,
+    expenseAmount: '',
 };
 
 function formReducer(state: TaskFormState, action: FormAction): TaskFormState {
@@ -289,6 +298,29 @@ export function useCreateTask(onSuccess: () => void) {
                         dispatch(addV2Task(data));
                     } else {
                         dispatch(addTasks(data));
+                    }
+
+                    if (state.expenseCategory) {
+                        const parsedAmount = state.expenseAmount ? parseFloat(state.expenseAmount) : undefined;
+                        const link = {
+                            category: state.expenseCategory,
+                            subCategory: state.expenseSubCategory || 'General',
+                            amount: parsedAmount && !isNaN(parsedAmount) ? parsedAmount : undefined,
+                        };
+                        if (data.template?._id) {
+                            dispatch(linkTaskExpense({ taskId: data.template._id, link }));
+                        }
+                        if (Array.isArray(data.instances)) {
+                            data.instances.forEach((inst: any) => {
+                                if (inst?._id) dispatch(linkTaskExpense({ taskId: inst._id, link }));
+                            });
+                        } else if (Array.isArray(data)) {
+                            data.forEach((t: any) => {
+                                if (t?._id) dispatch(linkTaskExpense({ taskId: t._id, link }));
+                            });
+                        } else if (data._id) {
+                            dispatch(linkTaskExpense({ taskId: data._id, link }));
+                        }
                     }
                 }
                 dispatch(syncTasks());

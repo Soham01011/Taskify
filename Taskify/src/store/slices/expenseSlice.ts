@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { CategoryGroup, ExpenseTransaction, MerchantRule } from '../../types/expense';
+import { CategoryGroup, ExpenseTransaction, MerchantRule, TaskExpenseLink, TaskExpenseRecord } from '../../types/expense';
 
 export interface ExpenseState {
   transactions: ExpenseTransaction[];
@@ -9,6 +9,8 @@ export interface ExpenseState {
   searchQuery: string;
   filterType: 'all' | 'debit' | 'credit';
   filterCategory: string; // 'all' or category group name
+  taskExpenseLinks?: Record<string, TaskExpenseLink>;
+  taskExpenseRecords?: TaskExpenseRecord[];
 }
 
 const initialState: ExpenseState = {
@@ -19,6 +21,8 @@ const initialState: ExpenseState = {
   searchQuery: '',
   filterType: 'all',
   filterCategory: 'all',
+  taskExpenseLinks: {},
+  taskExpenseRecords: [],
 };
 
 export const expenseSlice = createSlice({
@@ -586,6 +590,30 @@ export const expenseSlice = createSlice({
         );
       }
     },
+
+    linkTaskExpense: (
+      state,
+      action: PayloadAction<{ taskId: string; link: TaskExpenseLink }>
+    ) => {
+      if (!state.taskExpenseLinks) state.taskExpenseLinks = {};
+      state.taskExpenseLinks[action.payload.taskId] = action.payload.link;
+    },
+
+    recordTaskExpense: (
+      state,
+      action: PayloadAction<TaskExpenseRecord>
+    ) => {
+      if (!state.taskExpenseRecords) state.taskExpenseRecords = [];
+      const exists = state.taskExpenseRecords.some((r) => r.id === action.payload.id);
+      if (!exists) {
+        state.taskExpenseRecords.unshift(action.payload);
+      }
+    },
+
+    deleteTaskExpenseRecord: (state, action: PayloadAction<string>) => {
+      if (!state.taskExpenseRecords) return;
+      state.taskExpenseRecords = state.taskExpenseRecords.filter((r) => r.id !== action.payload);
+    },
   },
 });
 
@@ -612,6 +640,9 @@ export const {
   setFilterCategory,
   resetToDefaultSample,
   restoreExpenseData,
+  linkTaskExpense,
+  recordTaskExpense,
+  deleteTaskExpenseRecord,
 } = expenseSlice.actions;
 
 export default expenseSlice.reducer;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { Calendar, Bell, Clock, MoreHorizontal, X, Repeat } from 'lucide-react-native';
+import { Calendar, Bell, Clock, MoreHorizontal, X, Repeat, Wallet } from 'lucide-react-native';
 import { formatDurationLabel } from './TimeSlotPicker';
 
 interface TaskActionPillsProps {
@@ -21,6 +21,10 @@ interface TaskActionPillsProps {
     isTimeSlotActive?: boolean;
     startDate?: Date | null;
     endDate?: Date | null;
+    onExpensePress?: () => void;
+    isExpenseActive?: boolean;
+    expenseCategory?: string | null;
+    expenseAmount?: string;
 }
 
 export const TaskActionPills: React.FC<TaskActionPillsProps> = ({
@@ -29,6 +33,7 @@ export const TaskActionPills: React.FC<TaskActionPillsProps> = ({
     recurrence, onRecurrencePress,
     timeSlotHours = 0, timeSlotMinutes = 30, onTimeSlotPress, isTimeSlotActive,
     startDate, endDate,
+    onExpensePress, isExpenseActive, expenseCategory, expenseAmount,
 }) => {
     const durationLabel = formatDurationLabel(timeSlotHours, timeSlotMinutes);
 
@@ -72,6 +77,21 @@ export const TaskActionPills: React.FC<TaskActionPillsProps> = ({
                     {durationLabel}
                 </Text>
             </TouchableOpacity>
+
+            {/* Expense pill */}
+            {onExpensePress && (
+                <TouchableOpacity
+                    style={[styles.pill, (isExpenseActive || !!expenseCategory) && { borderColor: colors.primary, backgroundColor: colors.primary + '10' }]}
+                    onPress={onExpensePress}
+                >
+                    <Wallet size={14} color={(isExpenseActive || !!expenseCategory) ? colors.primary : colors.textSecondary} />
+                    <Text style={[styles.pillText, (isExpenseActive || !!expenseCategory) && { color: colors.primary }]}>
+                        {expenseCategory
+                            ? `${expenseCategory}${expenseAmount ? ` (${expenseAmount})` : ''}`
+                            : 'Expense'}
+                    </Text>
+                </TouchableOpacity>
+            )}
 
             <TouchableOpacity style={styles.pill} onPress={toggleAlarmType}>
                 {alarmType === 'push' ? (
