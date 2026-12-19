@@ -26,10 +26,11 @@ const TaskInstanceSchema = new mongoose.Schema({
   dueDate: { type: Date },
   status: {
     type: String,
-    enum: ['pending', 'completed'],
+    enum: ['pending', 'completed', 'skipped'],
     default: 'pending'
   },
   completed_at: { type: Date, default: null },
+  skipped_at: { type: Date, default: null },
   created_at: { type: Date, default: Date.now },
   updated_at: { type: Date, default: Date.now },
   deleted_at: { type: Date, default: null }

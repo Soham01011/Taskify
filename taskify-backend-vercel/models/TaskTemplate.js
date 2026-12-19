@@ -34,6 +34,11 @@ const TaskTemplateSchema = new mongoose.Schema({
   end_date: { type: Date },
   last_completed_occurrence_at: { type: Date, default: null },
   next_occurrence_at: { type: Date, default: null, index: true },
+  completed_count: { type: Number, default: 0 },
+  skipped_count: { type: Number, default: 0 },
+  total_count: { type: Number, default: 0 },
+  current_streak: { type: Number, default: 0 },
+  longest_streak: { type: Number, default: 0 },
   created_at: { type: Date, default: Date.now },
   updated_at: { type: Date, default: Date.now },
   deleted_at: { type: Date, default: null }

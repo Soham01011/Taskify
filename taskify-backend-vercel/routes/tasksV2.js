@@ -271,6 +271,7 @@ router.patch('/instances/:id/complete', verifyToken, async (req, res) => {
         throw e;
       }
 
+      const wasAlreadyCompleted = inst.status === 'completed';
       inst.status = 'completed';
       inst.completed_at = now;
       inst.updated_at = now;
@@ -278,6 +279,13 @@ router.patch('/instances/:id/complete', verifyToken, async (req, res) => {
 
       const tpl = await TaskTemplate.findOne({ _id: inst.template_id, userId }, null, opts);
       let createdNext = null;
+
+      if (tpl && !wasAlreadyCompleted) {
+        tpl.completed_count = (tpl.completed_count || 0) + 1;
+        tpl.total_count = (tpl.total_count || 0) + 1;
+        tpl.current_streak = (tpl.current_streak || 0) + 1;
+        tpl.longest_streak = Math.max(tpl.longest_streak || 0, tpl.current_streak);
+      }
 
       if (tpl && tpl.type === 'recurring') {
         tpl.last_completed_occurrence_at = inst.occurrence_date;
@@ -357,6 +365,188 @@ router.patch('/instances/:id/complete', verifyToken, async (req, res) => {
   } catch (err) {
     console.error("Error in createInstance: ", err.status, ":", err.message)
     res.status(err.status || 400).json({ error: err.message });
+  }
+});
+
+// ─── PATCH /instances/:id/skip (recurring tasks only) ────────────────────────
+router.patch('/instances/:id/skip', verifyToken, async (req, res) => {
+  try {
+    const userId = req.userId;
+    const now = new Date();
+
+    const { instance, nextInstance } = await runInTransaction(async (session) => {
+      const opts = session ? { session, ordered: true } : {};
+      const inst = await TaskInstance.findOne({ _id: req.params.id, userId, deleted_at: null }, null, opts);
+      if (!inst) {
+        const e = new Error('TaskInstance not found or not owned by user');
+        e.status = 404;
+        throw e;
+      }
+
+      if (inst.status === 'completed') {
+        const e = new Error('Cannot skip an instance that is already completed');
+        e.status = 400;
+        throw e;
+      }
+      if (inst.status === 'skipped') {
+        const e = new Error('Instance is already skipped');
+        e.status = 400;
+        throw e;
+      }
+
+      const tpl = await TaskTemplate.findOne({ _id: inst.template_id, userId, deleted_at: null }, null, opts);
+      if (!tpl || tpl.type !== 'recurring') {
+        const e = new Error('Skip operation only applies to recurring tasks');
+        e.status = 400;
+        throw e;
+      }
+
+      inst.status = 'skipped';
+      inst.skipped_at = now;
+      inst.updated_at = now;
+      await inst.save(opts);
+
+      tpl.skipped_count = (tpl.skipped_count || 0) + 1;
+      tpl.total_count = (tpl.total_count || 0) + 1;
+      tpl.current_streak = 0;
+
+      let createdNext = null;
+      const nextOcc = calculateNextDueDate(inst.occurrence_date, tpl.recurrence);
+      const endDate = tpl.recurrence && tpl.recurrence.endDate ? new Date(tpl.recurrence.endDate) : null;
+
+      if (nextOcc && (!endDate || nextOcc <= endDate)) {
+        tpl.next_occurrence_at = nextOcc;
+        const nextSubtasks = (inst.subtasks || []).map((sub) => ({
+          title: sub.title,
+          completed: false,
+          dueDate: nextOcc
+        }));
+
+        createdNext = await TaskInstance.findOneAndUpdate(
+          { template_id: tpl._id, occurrence_date: nextOcc },
+          {
+            $setOnInsert: {
+              template_id: tpl._id,
+              userId: tpl.userId,
+              occurrence_date: nextOcc,
+              title: tpl.title,
+              description: tpl.description,
+              subtasks: nextSubtasks,
+              timeSlots: tpl.timeSlots,
+              alarm_type: tpl.alarm_type,
+              alarm_reminder_time: nextOcc,
+              dueDate: nextOcc,
+              status: 'pending',
+              completed_at: null,
+              skipped_at: null,
+              deleted_at: null
+            }
+          },
+          { upsert: true, new: true, ...opts }
+        );
+
+        await TaskChangeLog.create([{
+          entity_type: 'instance',
+          entity_id: createdNext._id,
+          user_id: userId,
+          op: 'upsert',
+          at: now
+        }], opts);
+      } else {
+        tpl.next_occurrence_at = null;
+      }
+
+      tpl.updated_at = now;
+      await tpl.save(opts);
+
+      await TaskChangeLog.create([
+        { entity_type: 'template', entity_id: tpl._id, user_id: userId, op: 'upsert', at: now },
+        { entity_type: 'instance', entity_id: inst._id, user_id: userId, op: 'upsert', at: now }
+      ], opts);
+
+      return { instance: inst, nextInstance: createdNext };
+    });
+
+    if (nextInstance) {
+      await syncPushForInstances(userId, [nextInstance]);
+    }
+
+    res.json({ instance, nextInstance });
+  } catch (err) {
+    res.status(err.status || 400).json({ error: err.message });
+  }
+});
+
+// ─── GET /analytics ──────────────────────────────────────────────────────────
+router.get('/analytics', verifyToken, async (req, res) => {
+  try {
+    const userId = req.userId;
+
+    const templates = await TaskTemplate.find({
+      userId,
+      deleted_at: null,
+      type: { $in: ['recurring', 'scheduled'] }
+    }).lean();
+
+    const recurringTemplates = templates.filter((t) => t.type === 'recurring');
+    const scheduledTemplates = templates.filter((t) => t.type === 'scheduled');
+
+    const recurringMetrics = recurringTemplates.map((t) => {
+      const completed = t.completed_count || 0;
+      const skipped = t.skipped_count || 0;
+      const total = t.total_count || (completed + skipped);
+      return {
+        template_id: t._id,
+        title: t.title,
+        frequency: t.recurrence?.frequency || 'none',
+        completed_count: completed,
+        skipped_count: skipped,
+        total_count: total,
+        current_streak: t.current_streak || 0,
+        longest_streak: t.longest_streak || 0,
+        completion_rate_percent: total > 0 ? Math.round((completed / total) * 100) : 0
+      };
+    });
+
+    const scheduledIds = scheduledTemplates.map((t) => t._id);
+    const scheduledInstances = scheduledIds.length > 0
+      ? await TaskInstance.find({ template_id: { $in: scheduledIds }, userId, deleted_at: null }).lean()
+      : [];
+
+    const scheduledMetrics = scheduledTemplates.map((t) => {
+      const insts = scheduledInstances.filter((i) => i.template_id.toString() === t._id.toString());
+      const completed = insts.filter((i) => i.status === 'completed').length;
+      const pending = insts.filter((i) => i.status === 'pending').length;
+      return {
+        template_id: t._id,
+        title: t.title,
+        start_date: t.start_date,
+        end_date: t.end_date,
+        completed_count: completed,
+        pending_count: pending,
+        total_instances: insts.length
+      };
+    });
+
+    const totalRecurringCompleted = recurringMetrics.reduce((acc, r) => acc + r.completed_count, 0);
+    const totalRecurringSkipped = recurringMetrics.reduce((acc, r) => acc + r.skipped_count, 0);
+    const totalRecurringActions = totalRecurringCompleted + totalRecurringSkipped;
+
+    res.json({
+      summary: {
+        recurring_templates_count: recurringMetrics.length,
+        scheduled_templates_count: scheduledMetrics.length,
+        total_recurring_completed: totalRecurringCompleted,
+        total_recurring_skipped: totalRecurringSkipped,
+        overall_recurring_completion_rate_percent: totalRecurringActions > 0
+          ? Math.round((totalRecurringCompleted / totalRecurringActions) * 100)
+          : 0
+      },
+      recurring: recurringMetrics,
+      scheduled: scheduledMetrics
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
