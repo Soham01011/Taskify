@@ -224,6 +224,132 @@ export default function AnalyticsScreen() {
                     </View>
                 )}
 
+                {/* 5. Recurring & Scheduled Templates Analytics */}
+                {analytics.templateAnalytics && (
+                    <View style={[styles.chartCard, { backgroundColor: colors.card, borderColor: colors.border, marginTop: 16 }]}>
+                        <Text style={[styles.chartTitle, { color: colors.text }]}>
+                            Recurring & Scheduled Templates
+                        </Text>
+                        <Text style={[styles.chartSubtitle, { color: colors.textSecondary }]}>
+                            {analytics.templateAnalytics.summary.recurring_templates_count} recurring •{' '}
+                            {analytics.templateAnalytics.summary.scheduled_templates_count} scheduled •{' '}
+                            {analytics.templateAnalytics.summary.overall_recurring_completion_rate_percent}% completion
+                        </Text>
+
+                        {/* Summary Mini-Cards */}
+                        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 16 }}>
+                            <View style={{ flex: 1, padding: 12, borderRadius: 12, backgroundColor: colors.background }}>
+                                <Text style={{ fontSize: 12, color: colors.textSecondary }}>Completed</Text>
+                                <Text style={{ fontSize: 20, fontWeight: '700', color: '#10B981', marginTop: 2 }}>
+                                    {analytics.templateAnalytics.summary.total_recurring_completed}
+                                </Text>
+                            </View>
+                            <View style={{ flex: 1, padding: 12, borderRadius: 12, backgroundColor: colors.background }}>
+                                <Text style={{ fontSize: 12, color: colors.textSecondary }}>Skipped</Text>
+                                <Text style={{ fontSize: 20, fontWeight: '700', color: '#F59E0B', marginTop: 2 }}>
+                                    {analytics.templateAnalytics.summary.total_recurring_skipped}
+                                </Text>
+                            </View>
+                        </View>
+
+                        {/* Stacked Bar Graph for Recurring Templates */}
+                        {analytics.templateAnalytics.recurring.length > 0 && (
+                            <View style={{ marginBottom: 16 }}>
+                                <BarChart
+                                    stackData={analytics.templateAnalytics.recurring.slice(0, 7).map((r) => ({
+                                        label: r.title.length > 6 ? r.title.slice(0, 6) + '…' : r.title,
+                                        stacks: [
+                                            { value: r.completed_count, color: '#10B981' },
+                                            { value: r.skipped_count, color: '#F59E0B', marginBottom: 2 },
+                                        ],
+                                    }))}
+                                    barWidth={24}
+                                    spacing={18}
+                                    noOfSections={4}
+                                    yAxisThickness={0}
+                                    xAxisThickness={0}
+                                    yAxisTextStyle={{ color: colors.textSecondary, fontSize: 11 }}
+                                    xAxisLabelTextStyle={{ color: colors.textSecondary, fontSize: 11 }}
+                                    isAnimated
+                                />
+                            </View>
+                        )}
+
+                        {/* Recurring Template Cards */}
+                        {analytics.templateAnalytics.recurring.map((item) => (
+                            <View
+                                key={item.template_id}
+                                style={{
+                                    padding: 12,
+                                    borderRadius: 12,
+                                    borderWidth: 1,
+                                    borderColor: colors.border,
+                                    backgroundColor: colors.background,
+                                    marginBottom: 10,
+                                }}
+                            >
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text, flex: 1 }} numberOfLines={1}>
+                                        {item.title}
+                                    </Text>
+                                    <Text style={{ fontSize: 12, fontWeight: '600', color: colors.primary, textTransform: 'capitalize' }}>
+                                        {item.frequency}
+                                    </Text>
+                                </View>
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
+                                    <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                                        Total: <Text style={{ color: colors.text, fontWeight: '600' }}>{item.total_count}</Text>
+                                    </Text>
+                                    <Text style={{ fontSize: 12, color: '#10B981', fontWeight: '600' }}>
+                                        Done: {item.completed_count}
+                                    </Text>
+                                    <Text style={{ fontSize: 12, color: '#F59E0B', fontWeight: '600' }}>
+                                        Skipped: {item.skipped_count}
+                                    </Text>
+                                    <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                                        Streak: {item.current_streak}
+                                    </Text>
+                                </View>
+                            </View>
+                        ))}
+
+                        {/* Scheduled Template Cards */}
+                        {analytics.templateAnalytics.scheduled.map((item) => (
+                            <View
+                                key={item.template_id}
+                                style={{
+                                    padding: 12,
+                                    borderRadius: 12,
+                                    borderWidth: 1,
+                                    borderColor: colors.border,
+                                    backgroundColor: colors.background,
+                                    marginBottom: 10,
+                                }}
+                            >
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text, flex: 1 }} numberOfLines={1}>
+                                        {item.title}
+                                    </Text>
+                                    <Text style={{ fontSize: 12, fontWeight: '600', color: colors.secondary }}>
+                                        Scheduled
+                                    </Text>
+                                </View>
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
+                                    <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                                        Total: <Text style={{ color: colors.text, fontWeight: '600' }}>{item.total_instances}</Text>
+                                    </Text>
+                                    <Text style={{ fontSize: 12, color: '#10B981', fontWeight: '600' }}>
+                                        Done: {item.completed_count}
+                                    </Text>
+                                    <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                                        Pending: {item.pending_count}
+                                    </Text>
+                                </View>
+                            </View>
+                        ))}
+                    </View>
+                )}
+
             </ScrollView>
         </SafeAreaView>
     );

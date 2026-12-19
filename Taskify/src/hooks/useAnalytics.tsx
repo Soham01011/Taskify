@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { taskApi, TaskTemplateAnalyticsResponse } from '../api/tasks';
 import { selectUnifiedTasks } from '../store/slices/taskSlice';
 
 // Helper to get local date string YYYY-MM-DD
@@ -16,8 +17,32 @@ const getShortDayName = (date: Date) => {
 
 export const useAnalytics = () => {
     const rawTasks = useSelector(selectUnifiedTasks);
+    const [templateAnalytics, setTemplateAnalytics] = useState<TaskTemplateAnalyticsResponse | null>(null);
+    const [templateAnalyticsLoading, setTemplateAnalyticsLoading] = useState<boolean>(true);
 
-    return useMemo(() => {
+    useEffect(() => {
+        let mounted = true;
+        const fetchTemplateAnalytics = async () => {
+            try {
+                const res = await taskApi.getTemplateAnalytics();
+                if (mounted) {
+                    setTemplateAnalytics(res.data);
+                }
+            } catch (err) {
+                console.error('Failed to fetch template analytics:', err);
+            } finally {
+                if (mounted) {
+                    setTemplateAnalyticsLoading(false);
+                }
+            }
+        };
+        fetchTemplateAnalytics();
+        return () => {
+            mounted = false;
+        };
+    }, []);
+
+    const localAnalytics = useMemo(() => {
         const tasks = rawTasks || [];
         const now = new Date();
         const todayStr = getLocalDateString(now);
@@ -141,4 +166,10 @@ export const useAnalytics = () => {
             upcomingWorkload,
         };
     }, [rawTasks]);
+
+    return {
+        ...localAnalytics,
+        templateAnalytics,
+        templateAnalyticsLoading,
+    };
 };

@@ -175,6 +175,40 @@ export interface WeeklyEvaluationResponse {
     };
 }
 
+export interface RecurringTemplateMetric {
+    template_id: string;
+    title: string;
+    frequency: string;
+    completed_count: number;
+    skipped_count: number;
+    total_count: number;
+    current_streak: number;
+    longest_streak: number;
+    completion_rate_percent: number;
+}
+
+export interface ScheduledTemplateMetric {
+    template_id: string;
+    title: string;
+    start_date?: string;
+    end_date?: string;
+    completed_count: number;
+    pending_count: number;
+    total_instances: number;
+}
+
+export interface TaskTemplateAnalyticsResponse {
+    summary: {
+        recurring_templates_count: number;
+        scheduled_templates_count: number;
+        total_recurring_completed: number;
+        total_recurring_skipped: number;
+        overall_recurring_completion_rate_percent: number;
+    };
+    recurring: RecurringTemplateMetric[];
+    scheduled: ScheduledTemplateMetric[];
+}
+
 export interface WeeklyEvaluationLockedResponse {
     error: string;
     message: string;
@@ -277,5 +311,8 @@ export const taskApi = {
             params: { clientTime },
         });
     },
+
+    getTemplateAnalytics: () =>
+        client.get<TaskTemplateAnalyticsResponse>('/v2/tasks/analytics'),
 };
 

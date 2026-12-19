@@ -1,26 +1,25 @@
-import React, { useReducer, useState } from 'react';
-import {
-    View,
-    Text,
-    StyleSheet,
-    TouchableOpacity,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { ChevronLeft, User, Lock, Eye, EyeOff, Globe } from 'lucide-react-native';
-import { authApi } from '@/src/api/auth';
-import { Input } from '@/src/components/ui/Input';
-import { Button } from '@/src/components/ui/Button';
 import { getStyles } from '@/assets/styles/registerscreen.style';
 import { useAppTheme } from '@/hooks/use-theme';
+import { authApi } from '@/src/api/auth';
+import { Button } from '@/src/components/ui/Button';
+import { Input } from '@/src/components/ui/Input';
+import { useRouter } from 'expo-router';
+import { ChevronLeft, Eye, EyeOff, Globe, Lock, User } from 'lucide-react-native';
+import { useReducer, useState } from 'react';
+import {
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View
+} from 'react-native';
 
 const initialState = {
     username: '',
     password: '',
     confirmPassword: '',
-    apiEndpoint: '',
+    apiEndpoint: 'https://taskify-backend-psi.vercel.app/api',
     loading: false,
     error: ''
 };

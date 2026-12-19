@@ -1,34 +1,32 @@
-import React, { useReducer, useState } from 'react';
+import { getAccountStyles } from '@/assets/styles/accountStyles.styles';
+import { getStyles } from '@/assets/styles/loginscreen.style';
+import { useAppTheme } from '@/hooks/use-theme';
+import { authApi } from '@/src/api/auth';
+import { Button } from '@/src/components/ui/Button';
+import { Input } from '@/src/components/ui/Input';
+import { SPACING } from '@/src/constants/theme';
+import { RootState } from '@/src/store';
+import { loginSuccess, removeAccount, setError, setLoading } from '@/src/store/slices/authSlice';
+import { useRouter } from 'expo-router';
+import { Eye, EyeOff, Globe, Lock, LogIn, Trash2, User as UserIcon, X } from 'lucide-react-native';
+import { useReducer, useState } from 'react';
 import {
-    View,
-    Text,
-    StyleSheet,
-    Image,
-    TouchableOpacity,
+    Alert,
+    FlatList,
     KeyboardAvoidingView,
+    Modal,
     Platform,
     ScrollView,
-    FlatList,
-    Alert
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
-import { User as UserIcon, Phone, Lock, Eye, EyeOff, X, LogIn, Globe, Trash2 } from 'lucide-react-native';
-import { Modal } from 'react-native';
-import { RootState } from '@/src/store';
-import { RADIUS, SPACING } from '@/src/constants/theme';
-import { Input } from '@/src/components/ui/Input';
-import { Button } from '@/src/components/ui/Button';
-import { setLoading, setError, loginSuccess, removeAccount } from '@/src/store/slices/authSlice';
-import { authApi } from '@/src/api/auth';
-import { getStyles } from '@/assets/styles/loginscreen.style';
-import { getAccountStyles } from '@/assets/styles/accountStyles.styles';
-import { useAppTheme } from '@/hooks/use-theme';
 
 const initialState = {
     username: '',
     password: '',
-    apiEndpoint: '',
+    apiEndpoint: 'https://taskify-backend-psi.vercel.app/api',
     localError: ''
 };
 
