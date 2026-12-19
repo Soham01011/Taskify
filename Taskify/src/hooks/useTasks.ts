@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useRef, useEffect, useReducer } from 'react';
+import { useMemo, useCallback, useRef, useEffect, useReducer, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, AppDispatch } from '@/src/store';
 import { syncTasks, fetchTasks, updateTask, completeTask, skipTask, selectUnifiedTasks } from '@/src/store/slices/taskSlice';
@@ -53,6 +53,12 @@ export function useTasks() {
     const taskExpenseLinks = useSelector((state: RootState) => state.expense.taskExpenseLinks || {});
 
     const [state, dashboardDispatch] = useReducer(dashboardReducer, initialState);
+    const [pendingExpensePrompt, setPendingExpensePrompt] = useState<{
+        taskId: string;
+        taskTitle: string;
+        category: string;
+        subCategory: string;
+    } | null>(null);
     const { refreshing, isCreating, filter, sortOrder, lastParams } = state;
     const hasAttemptedInitialSync = useRef(false);
     const completingRef = useRef<Set<string>>(new Set());
@@ -124,7 +130,22 @@ export function useTasks() {
         }
     };
 
-    const handleComplete = useCallback(async (id: string) => {
+    const handleComplete = useCallback(async (id: string, overrideAmount?: number) => {
+        const targetTask = tasks.find((t) => t._id === id);
+        const link =
+            taskExpenseLinks[id] ||
+            (targetTask?.template_id ? taskExpenseLinks[targetTask.template_id] : undefined);
+
+        if (link && (link.amount === undefined || link.amount === null) && overrideAmount === undefined) {
+            setPendingExpensePrompt({
+                taskId: id,
+                taskTitle: targetTask?.title || 'Task',
+                category: link.category,
+                subCategory: link.subCategory,
+            });
+            return;
+        }
+
         // Entry guard: Ignore duplicate taps immediately before async processing
         if (completingRef.current.has(id)) {
             return;
@@ -133,10 +154,6 @@ export function useTasks() {
 
         try {
             await dispatch(completeTask(id)).unwrap();
-            const completedTask = tasks.find((t) => t._id === id);
-            const link =
-                taskExpenseLinks[id] ||
-                (completedTask?.template_id ? taskExpenseLinks[completedTask.template_id] : undefined);
             if (link) {
                 const now = new Date();
                 const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -145,12 +162,12 @@ export function useTasks() {
                     recordTaskExpense({
                         id: `taskexp_${id}_${dateStr}`,
                         taskId: id,
-                        taskTitle: completedTask?.title || 'Task',
+                        taskTitle: targetTask?.title || 'Task',
                         monthKey,
                         date: dateStr,
                         category: link.category,
                         subCategory: link.subCategory,
-                        amount: link.amount ?? 0,
+                        amount: overrideAmount ?? link.amount ?? 0,
                         completedAt: Date.now(),
                     })
                 );
@@ -161,6 +178,17 @@ export function useTasks() {
             completingRef.current.delete(id);
         }
     }, [dispatch, tasks, taskExpenseLinks]);
+
+    const confirmExpensePrompt = useCallback(async (amount: number) => {
+        if (!pendingExpensePrompt) return;
+        const { taskId } = pendingExpensePrompt;
+        setPendingExpensePrompt(null);
+        await handleComplete(taskId, amount);
+    }, [pendingExpensePrompt, handleComplete]);
+
+    const cancelExpensePrompt = useCallback(() => {
+        setPendingExpensePrompt(null);
+    }, []);
 
     const handleSkip = useCallback(async (id: string) => {
         if (skippingRef.current.has(id)) {
@@ -196,6 +224,9 @@ export function useTasks() {
         loadMoreTasks,
         onRefresh,
         handleComplete,
+        pendingExpensePrompt,
+        confirmExpensePrompt,
+        cancelExpensePrompt,
         handleSkip,
     };
 }

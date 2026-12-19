@@ -9,10 +9,20 @@ import { MoreVertical } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { TaskExpensePromptModal } from '@/src/components/Tasks/TaskExpensePromptModal';
 
 export default function CalendarScreen() {
     const { colors } = useAppTheme();
-    const { tasks, handleComplete, handleSkip, completingTaskIds = [], skippingTaskIds = [] } = useTasks();
+    const {
+        tasks,
+        handleComplete,
+        handleSkip,
+        completingTaskIds = [],
+        skippingTaskIds = [],
+        pendingExpensePrompt,
+        confirmExpensePrompt,
+        cancelExpensePrompt,
+    } = useTasks();
     const [selectedDate, setSelectedDate] = useState(new Date());
 
     const selectedTasks = useMemo(() => {
@@ -99,6 +109,16 @@ export default function CalendarScreen() {
                         <Text style={[styles.emptyText, { color: colors.textSecondary }]}>No tasks scheduled for this day.</Text>
                     </View>
                 }
+            />
+
+            <TaskExpensePromptModal
+                visible={!!pendingExpensePrompt}
+                colors={colors}
+                taskTitle={pendingExpensePrompt?.taskTitle || ''}
+                category={pendingExpensePrompt?.category || ''}
+                subCategory={pendingExpensePrompt?.subCategory || ''}
+                onConfirm={confirmExpensePrompt}
+                onCancel={cancelExpensePrompt}
             />
         </SafeAreaView>
     );

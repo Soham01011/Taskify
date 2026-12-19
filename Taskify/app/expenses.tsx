@@ -404,6 +404,14 @@ export default function ExpensesScreen() {
           </View>
         )}
 
+        {!monthSummary && !isMultiMonthView && (
+          <TaskExpenseComparisonCard
+            colors={colors}
+            activeMonthKey={activeMonthKey}
+            monthSummary={null}
+          />
+        )}
+
         {/* Bottom spacer for FAB */}
         <View style={{ height: 80 }} />
       </ScrollView>

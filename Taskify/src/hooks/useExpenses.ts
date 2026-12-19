@@ -57,15 +57,22 @@ export function useExpenses() {
     searchQuery,
     filterType,
     filterCategory,
+    taskExpenseRecords = [],
   } = expenseState;
 
-  // 1. Available Months from Transactions
+  // 1. Available Months from Transactions & Task Expense Records
   const availableMonths = useMemo(() => {
     const monthCounts = new Map<string, number>();
 
     transactions.forEach((tx) => {
       const key = tx.date.substring(0, 7); // "YYYY-MM"
       monthCounts.set(key, (monthCounts.get(key) || 0) + 1);
+    });
+
+    taskExpenseRecords.forEach((rec) => {
+      if (rec.monthKey) {
+        monthCounts.set(rec.monthKey, (monthCounts.get(rec.monthKey) || 0) + 1);
+      }
     });
 
     const sortedKeys = Array.from(monthCounts.keys()).sort((a, b) => b.localeCompare(a));

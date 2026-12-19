@@ -25,6 +25,7 @@ import { BlurBackdrop } from '@/src/components/BlurBackdrop';
 import { GenieAnimation } from '@/src/components/GenieAnimation';
 import { ActiveSchedule } from '@/src/components/Schedule/ActiveSchedule';
 import { CreateTaskForm } from '@/src/components/Tasks/CreateTaskForm';
+import { TaskExpensePromptModal } from '@/src/components/Tasks/TaskExpensePromptModal';
 import { TaskCard } from '@/src/components/Tasks/TaskCard';
 import { SPACING } from '@/src/constants/theme';
 import { useTasks } from '@/src/hooks/useTasks';
@@ -46,7 +47,10 @@ export default function TaskDashboard() {
         onRefresh,
         handleComplete,
         handleSkip,
-        loadTasks
+        loadTasks,
+        pendingExpensePrompt,
+        confirmExpensePrompt,
+        cancelExpensePrompt,
     } = useTasks();
 
     const effectiveTasks = tasks;
@@ -249,6 +253,16 @@ export default function TaskDashboard() {
                     </KeyboardAvoidingView>
                 </View>
             </Modal>
+
+            <TaskExpensePromptModal
+                visible={!!pendingExpensePrompt}
+                colors={colors}
+                taskTitle={pendingExpensePrompt?.taskTitle || ''}
+                category={pendingExpensePrompt?.category || ''}
+                subCategory={pendingExpensePrompt?.subCategory || ''}
+                onConfirm={confirmExpensePrompt}
+                onCancel={cancelExpensePrompt}
+            />
         </SafeAreaView>
     );
 }
