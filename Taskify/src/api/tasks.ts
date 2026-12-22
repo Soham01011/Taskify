@@ -279,7 +279,7 @@ export const taskApi = {
         client.patch<Task>(`/tasks/${id}/complete/`),
 
     skip: (id: string) =>
-        client.patch<Task>(`/tasks/${id}/skip/`),
+        client.patch<Task>(`/v2/tasks/instances/${id}/skip/`),
 
     addSubtask: (id: string, data: { title: string; dueDate?: string }) =>
         client.post<Task>(`/tasks/${id}/subtasks/`, data),
