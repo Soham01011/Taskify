@@ -442,7 +442,7 @@ router.patch('/instances/:id/skip', verifyToken, async (req, res) => {
               deleted_at: null
             }
           },
-          { upsert: true, new: true, ...opts }
+          { upsert: true, returnDocument: 'after', ...opts }
         );
 
         await TaskChangeLog.create([{
